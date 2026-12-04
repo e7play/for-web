@@ -175,6 +175,7 @@ const routes = () => (
       <Route path="/invite/:code" component={InviteRedirect} />
       <Route path="/bot/:code" component={BotRedirect} />
       <Route path="/friends" component={Friends} />
+      <Route path="/rooms/join/:code" component={Rooms} />
       <Route path="/rooms/:id" component={Rooms} />
       <Route path="/rooms" component={Rooms} />
       <Route path="/server/:server/*">

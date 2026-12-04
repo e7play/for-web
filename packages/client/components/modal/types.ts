@@ -45,6 +45,12 @@ export type Modals =
       onCreated?: (roomId: string) => void;
     }
   | {
+      // e7: join a room via invite code
+      type: "join_room";
+      client: Client;
+      onJoined?: (roomId: string) => void;
+    }
+  | {
       type: "add_members_to_group";
       client: Client;
       group: Channel;
