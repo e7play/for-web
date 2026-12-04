@@ -39,6 +39,12 @@ export type Modals =
       client: Client;
     }
   | {
+      // e7: create a networking room
+      type: "create_room";
+      client: Client;
+      onCreated?: (roomId: string) => void;
+    }
+  | {
       type: "add_members_to_group";
       client: Client;
       group: Channel;

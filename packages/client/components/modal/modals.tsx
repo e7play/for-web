@@ -5,6 +5,7 @@ import { IS_DEV } from "@revolt/client";
 import { type ActiveModal } from ".";
 import { AddBotModal } from "./modals/AddBot";
 import { AddFriendModal } from "./modals/AddFriend";
+import { CreateRoomModal } from "./modals/CreateRoom";
 import { AddMembersToGroupModal } from "./modals/AddMembersToGroup";
 import { AvatarRadiusModal } from "./modals/AvatarRadius";
 import { BanMemberModal } from "./modals/BanMember";
@@ -95,6 +96,8 @@ export function RenderModal(props: ActiveModal & { onClose: () => void }) {
       return <AddBotModal {...modalProps} />;
     case "add_friend":
       return <AddFriendModal {...modalProps} />;
+    case "create_room":
+      return <CreateRoomModal {...modalProps} />;
     case "ban_member":
       return <BanMemberModal {...modalProps} />;
     case "ban_non_member":
