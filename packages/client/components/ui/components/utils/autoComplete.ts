@@ -19,6 +19,7 @@ export interface SlashCommand {
   description: string;
   options?: {
     name: string;
+    description?: string;
     type: string;
     required?: boolean;
     choices?: string[];

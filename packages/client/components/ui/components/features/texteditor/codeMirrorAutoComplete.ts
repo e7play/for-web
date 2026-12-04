@@ -109,7 +109,8 @@ export function codeMirrorAutoComplete(
         );
       } else if (
         completions[0]?.type == "channel" ||
-        completions[0]?.type == "command"
+        completions[0]?.type == "command" ||
+        completions[0]?.type == "command-arg"
       ) {
         return (
           "autocomplete-tooltip autocomplete-tooltip-channel " +

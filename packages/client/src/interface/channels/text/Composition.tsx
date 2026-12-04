@@ -35,6 +35,27 @@ import {
   useSearchSpace,
 } from "@revolt/ui/components/utils/autoComplete";
 
+import { styled } from "styled-system/jsx";
+
+/**
+ * e7: argument hint above the composer while a slash command is being typed.
+ * Mirrors the reply preview bar so it reads as part of the composer.
+ */
+const CommandHintBar = styled("div", {
+  base: {
+    display: "flex",
+    alignItems: "center",
+    gap: "var(--gap-sm)",
+    fontSize: "0.8em",
+    userSelect: "none",
+    marginBlockEnd: "var(--gap-md)",
+    padding: "var(--gap-md) var(--gap-lg)",
+    borderRadius: "var(--borderRadius-lg)",
+    background: "var(--md-sys-color-surface-container-high)",
+    color: "var(--md-sys-color-on-surface-variant)",
+  },
+});
+
 
 /**
  * e7: slash commands (interaction framework, see crates/services/e7).
@@ -418,6 +439,21 @@ NaN
     };
   });
 
+  /** The command currently being typed, e.g. "/node" in "/node status". */
+  const activeCommand = createMemo(() => {
+    const bot = dmBot();
+    const text = draft()?.content ?? "";
+    const match = /^\/([^\s/]+)(?:\s|$)/.exec(text);
+    if (!bot || !match) return undefined;
+    return (slashCommandCache()[bot.id] ?? []).find(
+      (command) => command.name === match[1],
+    );
+  });
+  /** Arguments already typed after the command, used to highlight the next one. */
+  const typedArgs = createMemo(() =>
+    (draft()?.content ?? "").trim().split(/\s+/).slice(1),
+  );
+
   /** Run a slash command as an interaction instead of sending a message. */
   async function sendSlashCommand(text: string) {
     const bot = dmBot();
@@ -495,6 +531,30 @@ NaN
           );
         }}
       </For>
+      <Show when={activeCommand()}>
+        {(command) => (
+          <CommandHintBar>
+            <Symbol size={18}>terminal</Symbol>
+            <span>{"/" + command().name}</span>
+            <For each={command().options ?? []}>
+              {(option, index) => (
+                <span
+                  style={{
+                    "font-weight": typedArgs()[index()] === undefined ? 700 : 400,
+                    opacity: typedArgs()[index()] === undefined ? 1 : 0.6,
+                  }}
+                >
+                  {"<" +
+                    option.name +
+                    (option.choices ? ": " + option.choices.join(" / ") : "") +
+                    (option.required ? "" : "?") +
+                    ">"}
+                </span>
+              )}
+            </For>
+          </CommandHintBar>
+        )}
+      </Show>
       <MessageBox
         initialValue={initialValue()}
         nodeReplacement={nodeReplacement()}

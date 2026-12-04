@@ -141,6 +141,35 @@ export function codeMirrorAutoCompleteSource(
       return null;
     }
 
+    // e7: after a command, complete its choice arguments: "/node st" -> "status".
+    const before = context.state.sliceDoc(0, context.pos);
+    if (before.startsWith("/")) {
+      const parts = before.slice(1).split(/\s+/);
+      const command = (searchSpace()?.commands ?? []).find(
+        (entry) => entry.name === parts[0],
+      );
+      if (command && parts.length >= 2) {
+        const current = parts[parts.length - 1];
+        const option = command.options?.[parts.length - 2];
+        if (option?.choices?.length) {
+          return {
+            from: context.pos - current.length,
+            options: option.choices.map(
+              (choice) =>
+                ({
+                  type: "command-arg",
+                  label: choice,
+                  detail: option.description,
+                  apply: choice,
+                }) as Completion,
+            ),
+            validFor: /\S*/u,
+          } as CompletionResult;
+        }
+        return null;
+      }
+    }
+
     const token = context.matchBefore(RE_match);
     if (!token) return null;
     const normalizedText = token.text.normalize("NFKC");
