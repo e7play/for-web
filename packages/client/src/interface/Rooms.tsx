@@ -70,8 +70,19 @@ const http = (client: () => { api: unknown }): Http => {
 };
 const getRooms = async (api: Http, path: string): Promise<RoomView[]> => (await api.get(path)) as RoomView[];
 const getRoom = async (api: Http, id: string): Promise<RoomView> => (await api.get(`/rooms/${id}`)) as RoomView;
-const errorText = (error: unknown, fallback: string) =>
-  ((error as { error?: string })?.error ?? (error as { type?: string })?.type) || fallback;
+// stoat-api throws the response body as a string; our errors are {"type":"FailedValidation","error":"…"}.
+const errorText = (error: unknown, fallback: string) => {
+  let value: unknown = error;
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return String(value).slice(0, 120) || fallback;
+    }
+  }
+  const v = value as { error?: string; type?: string };
+  return v?.error ?? v?.type ?? fallback;
+};
 
 const Base = styled("div", {
   base: { width: "100%", display: "flex", flexDirection: "column", color: "var(--md-sys-color-on-surface)" },
