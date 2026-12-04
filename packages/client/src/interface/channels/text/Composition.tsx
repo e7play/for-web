@@ -93,7 +93,9 @@ function parseSlashCommand(
 
   const options: { name: string; value: string }[] = [];
   (command.options ?? []).forEach((option, index) => {
-    const value = args[index];
+    // A trailing free-text option (our "args") takes the rest of the line.
+    const isRest = option.name === "args" && index === (command.options?.length ?? 0) - 1;
+    const value = isRest ? (args.slice(index).join(" ") || undefined) : args[index];
     if (value === undefined) {
       if (option.required) throw new Error(`/${command.name} 缺少参数 ${option.name}`);
       return;
@@ -281,7 +283,8 @@ export function MessageComposition(props: Props) {
    */
   async function sendMessage(useContent?: unknown) {
     // e7: "/" in a bot DM runs a slash command instead of sending a message.
-    if (dmBot() && !useContent && (draft()?.content ?? "").trim().startsWith("/")) {
+    // (the send button passes the press event as useContent, so only bail out on real string overrides)
+    if (dmBot() && typeof useContent !== "string" && (draft()?.content ?? "").trim().startsWith("/")) {
       await sendSlashCommand((draft()?.content ?? "").trim());
       return;
     }
