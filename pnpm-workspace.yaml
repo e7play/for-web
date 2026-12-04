@@ -23,5 +23,6 @@ overrides:
 
 patchedDependencies:
   livekit-client: patches/livekit-client.patch
+  stoat-api@0.16.0: patches/stoat-api@0.16.0.patch
 
 strictPeerDependencies: false

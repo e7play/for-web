@@ -10,12 +10,28 @@ import {
 } from "@stoat/lib";
 import { Accessor, createMemo } from "solid-js";
 
+/**
+ * e7: a slash command offered by a bot in this conversation.
+ */
+export interface SlashCommand {
+  id: string;
+  name: string;
+  description: string;
+  options?: {
+    name: string;
+    type: string;
+    required?: boolean;
+    choices?: string[];
+  }[];
+}
+
 export interface AutoCompleteSearchSpace {
   users?: User[];
   members?: ServerMember[];
   channels?: Channel[];
   roles?: ServerRole[];
   emojis?: Emoji[];
+  commands?: SlashCommand[];
 }
 
 function generateSearchSpaceFrom(

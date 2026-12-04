@@ -30,27 +30,15 @@ import {
   useSnackbar,
 } from "@revolt/ui";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
-import { useSearchSpace } from "@revolt/ui/components/utils/autoComplete";
+import {
+  type SlashCommand,
+  useSearchSpace,
+} from "@revolt/ui/components/utils/autoComplete";
 
-import { css } from "styled-system/css";
 
 /**
  * e7: slash commands (interaction framework, see crates/services/e7).
  */
-type SlashCommandOption = {
-  name: string;
-  type: string;
-  required?: boolean;
-  choices?: string[];
-};
-
-type SlashCommand = {
-  id: string;
-  name: string;
-  description: string;
-  options?: SlashCommandOption[];
-};
-
 /** Commands per bot id, fetched once per session. */
 const [slashCommandCache, setSlashCommandCache] = createSignal<
   Record<string, SlashCommand[]>
@@ -421,28 +409,13 @@ export function MessageComposition(props: Props) {
     const bot = dmBot();
     if (bot) void fetchSlashCommands(client, bot.id);
   });
-  const slashQuery = createMemo(() => {
+NaN
+  const searchSpaceWithCommands = createMemo(() => {
     const bot = dmBot();
-    const text = draft()?.content ?? "";
-    const match = /^\/(\S*)(?:\s+([\s\S]*))?$/.exec(text);
-    if (!bot || !match) return undefined;
-    return { typed: match[1], args: match[2] ?? "" };
-  });
-  const slashSuggestions = createMemo(() => {
-    const query = slashQuery();
-    const bot = dmBot();
-    if (!query || !bot || query.args) return [];
-    return (slashCommandCache()[bot.id] ?? []).filter((command) =>
-      command.name.startsWith(query.typed),
-    );
-  });
-  const activeSlashCommand = createMemo(() => {
-    const query = slashQuery();
-    const bot = dmBot();
-    if (!query || !bot || !query.args) return undefined;
-    return (slashCommandCache()[bot.id] ?? []).find(
-      (command) => command.name === query.typed,
-    );
+    return {
+      ...searchSpace(),
+      commands: bot ? slashCommandCache()[bot.id] ?? [] : [],
+    };
   });
 
   /** Run a slash command as an interaction instead of sending a message. */
@@ -522,66 +495,6 @@ export function MessageComposition(props: Props) {
           );
         }}
       </For>
-      <Show when={slashSuggestions().length > 0 || activeSlashCommand()}>
-        <div
-          class={css({
-            marginBottom: "4px",
-            border: "1px solid var(--md-sys-color-outline-variant)",
-            borderRadius: "12px",
-            background: "var(--md-sys-color-surface-container-low)",
-            padding: "4px",
-            fontSize: "14px",
-          })}
-        >
-          <For each={slashSuggestions()}>
-            {(command) => (
-              <button
-                class={css({
-                  display: "flex",
-                  width: "100%",
-                  gap: "8px",
-                  padding: "6px 10px",
-                  border: "none",
-                  borderRadius: "8px",
-                  background: "none",
-                  color: "var(--md-sys-color-on-surface)",
-                  cursor: "pointer",
-                  textAlign: "left",
-                  "&:hover": { background: "var(--md-sys-color-surface-container-high)" },
-                })}
-                onClick={() => setContent(`/${command.name} `)}
-              >
-                <span style={{ "font-weight": 700 }}>{`/${command.name}`}</span>
-                <span style={{ color: "var(--md-sys-color-on-surface-variant)" }}>
-                  {command.description}
-                </span>
-              </button>
-            )}
-          </For>
-          <Show when={activeSlashCommand()}>
-            {(command) => (
-              <div
-                style={{
-                  padding: "6px 10px",
-                  color: "var(--md-sys-color-on-surface-variant)",
-                }}
-              >
-                {"/" + command().name}
-                <For each={command().options ?? []}>
-                  {(option) => (
-                    <span>
-                      {" "}
-                      &lt;{option.name}
-                      {option.choices ? `: ${option.choices.join(" / ")}` : ""}
-                      {option.required ? "" : "?"}&gt;
-                    </span>
-                  )}
-                </For>
-              </div>
-            )}
-          </Show>
-        </div>
-      </Show>
       <MessageBox
         initialValue={initialValue()}
         nodeReplacement={nodeReplacement()}
@@ -661,7 +574,7 @@ export function MessageComposition(props: Props) {
         previewActive={
           readOnly() && props.channel.havePermission("SendMessage")
         }
-        autoCompleteSearchSpace={searchSpace}
+        autoCompleteSearchSpace={searchSpaceWithCommands}
         updateDraftSelection={(start, end) =>
           state.draft.setSelection(props.channel.id, start, end)
         }

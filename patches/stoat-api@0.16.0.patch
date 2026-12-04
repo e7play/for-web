@@ -1,0 +1,15 @@
+diff --git a/lib/index.js b/lib/index.js
+index b783cde226c0a3723c21d13b0528ca6985981ea4..daab6b6c0d9d8626d0a7867e059bec81b0b90ec7 100644
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -108,6 +108,10 @@ export class API {
+                 }
+             }
+         }
++        else if (params !== undefined && params !== null) {
++            // Unknown route: send the payload as-is instead of dropping it.
++            body = params;
++        }
+         const passbody = ["head", "get"].includes(method)
+             ? undefined
+             : JSONStringify(body);

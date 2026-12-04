@@ -107,7 +107,10 @@ export function codeMirrorAutoComplete(
           "autocomplete-tooltip autocomplete-tooltip-mention " +
           autocompleteScrollbarClasses
         );
-      } else if (completions[0]?.type == "channel") {
+      } else if (
+        completions[0]?.type == "channel" ||
+        completions[0]?.type == "command"
+      ) {
         return (
           "autocomplete-tooltip autocomplete-tooltip-channel " +
           autocompleteScrollbarClasses

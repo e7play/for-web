@@ -33,7 +33,8 @@ const MAPPED_EMOJI_KEYS = EMOJI_KEYS.values()
       }) as Completion,
   );
 
-const RE_match = /(?<!\p{L}\w)[:@%#][\p{L}\w\-+]*/u;
+const RE_match = /(?<!\p{L}\w)[:@%#/][\p{L}\w\-+]*/u;
+const RE_commandValidFor = /(?<!\p{L}\w)\/[\p{L}\w\-+]*/u;
 const RE_emojiValidFor = /(?<!\p{L}\w):[\p{L}\w\-+]*/u;
 const RE_mentionValidFor = /(?<!\p{L}\w)@[\p{L}\w\-+]*/u;
 const RE_roleValidFor = /(?<!\p{L}\w)@[\p{L}\w\-+]*/u;
@@ -109,6 +110,19 @@ export function codeMirrorAutoCompleteSource(
     );
   });
 
+  // e7: slash commands offered by bots in this conversation ("/" at message start)
+  const commands = createMemo(() =>
+    (searchSpace()?.commands ?? []).map(
+      (entry) =>
+        ({
+          type: "command",
+          label: "/" + entry.name,
+          displayLabel: "/" + entry.name,
+          detail: entry.description,
+          apply: "/" + entry.name + " ",
+        }) as Completion,
+    ),
+  );
   const channels = createMemo(() =>
     (searchSpace()?.channels ?? client().channels.toList()).map(
       (entry) =>
@@ -128,8 +142,21 @@ export function codeMirrorAutoCompleteSource(
     }
 
     const token = context.matchBefore(RE_match);
-    if (!token || token.text.length <= 2) return null;
+    if (!token) return null;
     const normalizedText = token.text.normalize("NFKC");
+
+    // e7: "/" completes slash commands, but only at the very start of a message.
+    if (normalizedText[0] === "/") {
+      const options = commands();
+      if (token.from !== 0 || options.length === 0) return null;
+      return {
+        from: token.from,
+        options,
+        validFor: RE_commandValidFor,
+      } as CompletionResult;
+    }
+
+    if (token.text.length <= 2) return null;
     switch (normalizedText[0]) {
       case ":":
         return {
