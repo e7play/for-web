@@ -11,7 +11,7 @@ import { useModals } from "@revolt/modal";
 import { styled } from "styled-system/jsx";
 
 type Http = {
-  get: (path: string, query?: Record<string, string>) => Promise<unknown>;
+  get: (path: string) => Promise<unknown>;
   put: (path: string, body: unknown) => Promise<unknown>;
 };
 
@@ -140,8 +140,8 @@ export function createMeshController(channelId: string, client: () => { api: unk
       void sendHeartbeat(label, sc.virtualIp);
     });
     try {
-      // query goes through the wrapper's second argument (it appends ?query itself)
-      const bundle = (await api().get("/channels/" + channelId + "/mesh/bundle", { confirm: "true" })) as {
+      // the wrapper drops query params on custom GET routes, so confirm travels in a PUT body
+      const bundle = (await api().put("/channels/" + channelId + "/mesh/bundle", { confirm: true })) as {
         easytier?: { ipv4?: string };
       };
       setSt({ state: "preparing", detail: "启动中" });
