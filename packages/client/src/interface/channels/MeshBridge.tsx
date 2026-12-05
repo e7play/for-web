@@ -1,11 +1,11 @@
 /**
  * e7: channel mesh bridge. When a server text channel has networking enabled,
  * the desktop sidecar joins on entry and leaves on exit. Browsers only see the
- * status strip.
+ * status strip; channels without mesh show an enable button.
  */
 import { Show, createSignal, onCleanup, onMount } from "solid-js";
 import { useClient } from "@revolt/client";
-import { Symbol } from "@revolt/ui/components/utils/Symbol";
+import { Button, Symbol } from "@revolt/ui";
 import { styled } from "styled-system/jsx";
 
 type Http = {
@@ -70,71 +70,73 @@ export function MeshBridge(props: { channelId: string }) {
   const api = () => client().api as unknown as Http;
   const [mesh, setMesh] = createSignal<MeshInfo>();
   const [st, setSt] = createSignal<Sidecar>();
+  const [enabling, setEnabling] = createSignal(false);
   let heartbeat: number | undefined;
-  let refresh: number | undefined;
 
   const sendHeartbeat = (state: string, ip?: string) =>
     api()
       .put("/channels/" + props.channelId + "/mesh/heartbeat", { state, virtual_ip: ip })
       .catch(() => {});
 
+  const startSidecar = async () => {
+    if (!nativeRooms()) return;
+    nativeRooms()!.onStatus((s) => {
+      const sc: Sidecar = s as Sidecar;
+      if (!sc) return;
+      setSt(sc);
+      const label =
+        sc.state === "online" ? "online" : sc.state === "connecting" || sc.state === "preparing" ? "connecting" : "offline";
+      void sendHeartbeat(label, sc.virtualIp);
+    });
+    try {
+      const bundle = (await api().get("/channels/" + props.channelId + "/mesh/bundle")) as {
+        easytier?: { ipv4?: string };
+      };
+      await nativeRooms()!.join(bundle);
+    } catch (error) {
+      setSt({ state: "error", detail: String(error).slice(0, 160) });
+    }
+  };
+
   onMount(async () => {
     try {
       const info = (await api().get("/channels/" + props.channelId + "/mesh")) as MeshInfo;
-      if (info?.status !== "active") return;
       setMesh(info);
-      if (nativeRooms()) {
-        nativeRooms()!.onStatus((s) => {
-          const sc: Sidecar = s as Sidecar;
-          if (!sc) return;
-          setSt(sc);
-          const label =
-            sc.state === "online"
-              ? "online"
-              : sc.state === "connecting" || sc.state === "preparing"
-                ? "connecting"
-                : "offline";
-          void sendHeartbeat(label, sc.virtualIp);
-        });
-        try {
-          const bundle = (await api().get("/channels/" + props.channelId + "/mesh/bundle")) as {
-            easytier?: { ipv4?: string };
-          };
-          await nativeRooms()!.join(bundle);
-        } catch (error) {
-          setSt({ state: "error", detail: String(error).slice(0, 160) });
-        }
+      if (info?.status === "active" && nativeRooms()) {
+        await startSidecar();
         heartbeat = window.setInterval(() => {
           const sc = st();
           if (!sc) return;
           const label =
-            sc.state === "online"
-              ? "online"
-              : sc.state === "connecting" || sc.state === "preparing"
-                ? "connecting"
-                : "offline";
+            sc.state === "online" ? "online" : sc.state === "connecting" || sc.state === "preparing" ? "connecting" : "offline";
           void sendHeartbeat(label, sc.virtualIp);
         }, 30000);
-        refresh = window.setInterval(() => {
-          void api()
-            .get("/channels/" + props.channelId + "/mesh")
-            .then((i) => setMesh(i as MeshInfo))
-            .catch(() => {});
-        }, 15000);
       }
     } catch {
-      // channel has no mesh (or no permission)
+      // no permission or channel gone
     }
   });
 
   onCleanup(() => {
     if (heartbeat) window.clearInterval(heartbeat);
-    if (refresh) window.clearInterval(refresh);
     if (nativeRooms()) {
       void nativeRooms()!.leave();
       void sendHeartbeat("offline");
     }
   });
+
+  const enable = async () => {
+    setEnabling(true);
+    try {
+      const info = (await api().put("/channels/" + props.channelId + "/mesh", { provider: "easytier", region: mesh()?.region ?? "cn" })) as MeshInfo;
+      setMesh(info);
+      if (nativeRooms()) await startSidecar();
+    } catch (error) {
+      setSt({ state: "error", detail: String(error).slice(0, 160) });
+    } finally {
+      setEnabling(false);
+    }
+  };
 
   const dotState = () =>
     st()?.state === "online"
@@ -149,22 +151,34 @@ export function MeshBridge(props: { channelId: string }) {
     <Show when={mesh()}>
       <Bar>
         <Symbol size={16}>lan</Symbol>
-        <span>
-          组网 · {mesh()!.region} · {mesh()!.node.name}
-        </span>
-        <Show when={nativeRooms()}>
-          <Dot state={dotState() as "online" | "connecting" | "offline" | "idle"} />
+        <Show
+          when={mesh()!.status === "active"}
+          fallback={
+            <>
+              <span>组网未开启</span>
+              <Button variant="tonal" isDisabled={enabling()} onPress={enable}>
+                {enabling() ? "开启中…" : "开启组网"}
+              </Button>
+            </>
+          }
+        >
           <span>
-            {stateLabel(st()?.state ?? "idle")}
-            <Show when={st()?.virtualIp}>{" · " + st()!.virtualIp}</Show>
-            <Show when={!st()?.virtualIp && mesh()?.my_ip}>{" · " + mesh()!.my_ip}</Show>
+            组网 · {mesh()!.region} · {mesh()!.node.name}
           </span>
-          <Show when={st()?.detail}>
-            <span style={{ color: "var(--md-sys-color-error)" }}>{st()!.detail}</span>
+          <Show when={nativeRooms()}>
+            <Dot state={dotState() as "online" | "connecting" | "offline" | "idle"} />
+            <span>
+              {stateLabel(st()?.state ?? "idle")}
+              <Show when={st()?.virtualIp}>{" · " + st()!.virtualIp}</Show>
+              <Show when={!st()?.virtualIp && mesh()?.my_ip}>{" · " + mesh()!.my_ip}</Show>
+            </span>
+            <Show when={st()?.detail}>
+              <span style={{ color: "var(--md-sys-color-error)" }}>{st()!.detail}</span>
+            </Show>
           </Show>
-        </Show>
-        <Show when={!nativeRooms()}>
-          <span>浏览器无法直接组网，请使用桌面端</span>
+          <Show when={!nativeRooms()}>
+            <span>浏览器无法直接组网，请使用桌面端</span>
+          </Show>
         </Show>
       </Bar>
     </Show>
