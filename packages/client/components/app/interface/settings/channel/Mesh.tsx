@@ -16,7 +16,7 @@ type Http = {
   delete: (path: string) => Promise<unknown>;
 };
 type MeshInfo = { status: string; server_id?: string; region: string; provider: string; node: { name: string; health: string } };
-type NodeRow = { id: string; name: string; type: string; region: string; community: boolean };
+type NodeRow = { id: string; name: string; type: string; region: string; community: boolean; health: string };
 
 const errorText = (error: unknown) => {
   if (typeof error === "string") {
