@@ -133,10 +133,10 @@ export function CreateChannelModal(
           {/* e7: mesh channel */}
           <Checkbox2
             name="mesh"
-            checked={mesh()}
-            onChange={(event) => {
-              setMesh(event.currentTarget.checked);
-              if (event.currentTarget.checked) void loadNodes();
+            value={mesh()}
+            onChange={(state) => {
+              setMesh(state);
+              if (state) void loadNodes();
             }}
           >
             组网房间（进入此频道的成员自动连接组网）
