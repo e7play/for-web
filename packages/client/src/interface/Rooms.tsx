@@ -374,6 +374,7 @@ function RoomDetail(props: { id: string }) {
   };
   const user = (id: string) => client().users.get(id);
   const [editingIp, setEditingIp] = createSignal(false);
+  const [confirmClose, setConfirmClose] = createSignal(false);
   const [ipDraft, setIpDraft] = createSignal("");
   async function saveIp() {
     try {
@@ -558,8 +559,8 @@ function RoomDetail(props: { id: string }) {
                 </Button>
               </Show>
               <Show when={isOwner()}>
-                <Button variant="text" onPress={close}>
-                  关闭房间
+                <Button variant="text" onPress={() => (confirmClose() ? close() : setConfirmClose(true))}>
+                  {confirmClose() ? "再点一次确认关闭（不可恢复）" : "关闭房间"}
                 </Button>
               </Show>
             </Show>
