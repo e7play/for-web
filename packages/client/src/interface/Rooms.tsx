@@ -387,7 +387,9 @@ function RoomDetail(props: { id: string }) {
       setBundle(JSON.stringify(b, null, 2));
       return b;
     } catch (error) {
-      snackbar.show({ message: errorText(error, "还没有加入房间") });
+      const detail = errorText(error, "还没有加入房间");
+      snackbar.show({ message: detail });
+      setSidecar({ state: "error", detail: `取入网参数失败：${detail}` });
       return undefined;
     }
   }
@@ -472,7 +474,7 @@ function RoomDetail(props: { id: string }) {
                           {m.role === "owner" ? "（房主）" : ""}
                         </OverflowingText>
                         <Secondary>
-                          {m.virtual_ip ?? "—"} · {stateLabel(stateOf(m))}
+                          {m.virtual_ip?.split("/")[0] ?? "—"} · {stateLabel(stateOf(m))}
                         </Secondary>
                       </div>
                     </div>
@@ -489,15 +491,14 @@ function RoomDetail(props: { id: string }) {
                   断开组网
                 </Button>
               </Show>
-              <Show when={sidecar() && sidecar()!.state !== "idle" ? sidecar() : undefined} keyed>
-                {(st) => (
-                  <Secondary style={{ "font-size": "13px" }}>
-                    组网：{stateLabelZh(st.state)}
-                    {st.version ? ` · EasyTier ${st.version}` : ""}
-                    {st.virtualIp ? ` · ${st.virtualIp}` : ""}
-                    <Show when={st.detail}>{" "}（{st.detail}）</Show>
-                  </Secondary>
-                )}
+              <Show when={nativeRooms()} fallback={<Secondary style={{ "font-size": "12px" }}>浏览器里无法直接组网，请用桌面端或手动命令。</Secondary>}>
+                <div style={{ "font-size": "13px", color: "var(--md-sys-color-on-surface-variant)", display: "flex", "align-items": "center", gap: "8px" }}>
+                  <Dot state={sidecar()?.state === "online" ? "online" : sidecar()?.state === "connecting" || sidecar()?.state === "preparing" ? "connecting" : "offline"} />
+                  组网：{stateLabelZh(sidecar()?.state ?? "idle")}
+                  <Show when={sidecar()?.version}>{" "}· EasyTier {sidecar()!.version}</Show>
+                  <Show when={sidecar()?.virtualIp || bundleObj()?.easytier?.ipv4}>{" "}· IP {(sidecar()?.virtualIp ?? bundleObj()!.easytier!.ipv4!.split("/")[0])}</Show>
+                  <Show when={sidecar()?.detail}>{" "}（{sidecar()!.detail}）</Show>
+                </div>
               </Show>
               <Button variant="tonal" onPress={showBundle}>
                 查看启动命令
