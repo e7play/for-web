@@ -1,10 +1,10 @@
 /**
- * e7: mesh channel control. A single icon button in the channel header (same
- * style as View members / Channel Settings). The tooltip carries the node and
- * connection state; the dialog holds the safety notice, live port detection,
- * the per-server trust toggle and join / leave.
+ * e7: mesh channel control. The mesh session is GLOBAL (module-level signals):
+ * once joined it survives channel switches; only an explicit disconnect (or
+ * quitting the app) tears it down. The header button shows state via tooltip
+ * and opens the dialog (notice + port check + trust on first join).
  */
-import { For, Show, createSignal, onCleanup, onMount } from "solid-js";
+import { For, Show, createSignal, onMount } from "solid-js";
 import { useClient } from "@revolt/client";
 import { Button, Checkbox, IconButton, Symbol } from "@revolt/ui";
 import { useModals } from "@revolt/modal";
@@ -72,7 +72,7 @@ const errorText = (error: unknown) => {
 
 // Per-server trust, remembered in localStorage.
 const TRUST_KEY = "e7:mesh:trustedServers";
-export function readTrusted(): string[] {
+function readTrusted(): string[] {
   try {
     return JSON.parse(localStorage.getItem(TRUST_KEY) ?? "[]") as string[];
   } catch {
@@ -88,103 +88,81 @@ export function setServerTrusted(serverId: string, value: boolean) {
   localStorage.setItem(TRUST_KEY, JSON.stringify(list));
 }
 
-/** Everything the dialog needs; shared by the header button and the dialog. */
-export type MeshController = {
-  info: () => MeshInfo | undefined;
-  status: () => Sidecar;
-  trusted: () => boolean;
-  toggleTrust: (value: boolean) => void;
-  join: () => Promise<void>;
-  leave: () => Promise<void>;
-  portCheck: () => Promise<PortCheck | undefined>;
-};
+// ---------------------------------------------------------------------------
+// Global mesh session (survives channel switches)
 
-export function createMeshController(channelId: string, client: () => { api: unknown }): MeshController {
-  const api = () => client().api as unknown as Http;
-  const [mesh, setMesh] = createSignal<MeshInfo>();
-  const [st, setSt] = createSignal<Sidecar>();
-  const [trusted, setTrusted] = createSignal(false);
-  let heartbeat: number | undefined;
+const [mesh, setMesh] = createSignal<MeshInfo>();
+const [st, setSt] = createSignal<Sidecar>();
+const [trusted, setTrusted] = createSignal(false);
+let heartbeat: number | undefined;
+let activeChannelId: string | undefined;
 
-  const sendHeartbeat = (state: string, ip?: string) =>
-    api()
-      .put("/channels/" + channelId + "/mesh/heartbeat", { state, virtual_ip: ip })
-      .catch(() => {});
+export async function loadMeshInfo(channelId: string, api: Http) {
+  try {
+    const info = (await api.get("/channels/" + channelId + "/mesh")) as MeshInfo;
+    setMesh(info);
+    setTrusted(isTrusted(info.server_id));
+  } catch {
+    // no permission or channel gone
+  }
+}
 
-  onMount(async () => {
-    try {
-      const info = (await api().get("/channels/" + channelId + "/mesh")) as MeshInfo;
-      setMesh(info);
-      setTrusted(isTrusted(info.server_id));
-    } catch {
-      // no permission or channel gone
-    }
+export async function joinMesh(channelId: string, api: Http) {
+  if (!nativeRooms()) return;
+  if (activeChannelId && activeChannelId !== channelId) {
+    // one mesh at a time: leaving the old channel's network
+    await leaveMesh(api);
+  }
+  activeChannelId = channelId;
+  nativeRooms()!.onStatus((s) => {
+    const sc: Sidecar = s as Sidecar;
+    if (!sc) return;
+    setSt(sc);
   });
-
-  onCleanup(() => {
+  try {
+    // confirm travels in a PUT body: the wrapper drops query params on custom GET routes
+    const bundle = (await api.put("/channels/" + channelId + "/mesh/bundle", { confirm: true })) as {
+      easytier?: { ipv4?: string };
+    };
+    setSt({ state: "preparing", detail: "启动中" });
+    await nativeRooms()!.join(bundle);
     if (heartbeat) window.clearInterval(heartbeat);
-    if (nativeRooms()) {
-      void nativeRooms()!.leave();
-      void sendHeartbeat("offline");
-    }
-  });
-
-  const join = async () => {
-    if (!nativeRooms()) return;
-    nativeRooms()!.onStatus((s) => {
-      const sc: Sidecar = s as Sidecar;
+    heartbeat = window.setInterval(() => {
+      const sc = st();
       if (!sc) return;
-      setSt(sc);
       const label =
         sc.state === "online" ? "online" : sc.state === "connecting" || sc.state === "preparing" ? "connecting" : "offline";
-      void sendHeartbeat(label, sc.virtualIp);
-    });
-    try {
-      // the wrapper drops query params on custom GET routes, so confirm travels in a PUT body
-      const bundle = (await api().put("/channels/" + channelId + "/mesh/bundle", { confirm: true })) as {
-        easytier?: { ipv4?: string };
-      };
-      setSt({ state: "preparing", detail: "启动中" });
-      await nativeRooms()!.join(bundle);
-      heartbeat = window.setInterval(() => {
-        const sc = st();
-        if (!sc) return;
-        const label =
-          sc.state === "online" ? "online" : sc.state === "connecting" || sc.state === "preparing" ? "connecting" : "offline";
-        void sendHeartbeat(label, sc.virtualIp);
-      }, 30000);
-    } catch (error) {
-      setSt({ state: "error", detail: errorText(error) });
-      throw error;
-    }
-  };
+      void api
+        .put("/channels/" + channelId + "/mesh/heartbeat", { state: label, virtual_ip: sc.virtualIp })
+        .catch(() => {});
+    }, 30000);
+  } catch (error) {
+    setSt({ state: "error", detail: errorText(error) });
+    throw error;
+  }
+}
 
-  const leave = async () => {
-    if (heartbeat) window.clearInterval(heartbeat);
-    await nativeRooms()?.leave();
-    setSt({ state: "idle" });
-    void sendHeartbeat("offline");
-  };
+export async function leaveMesh(api: Http) {
+  if (heartbeat) window.clearInterval(heartbeat);
+  heartbeat = undefined;
+  await nativeRooms()?.leave();
+  const channelId = activeChannelId;
+  setSt({ state: "idle" });
+  if (channelId) void api.put("/channels/" + channelId + "/mesh/heartbeat", { state: "offline" }).catch(() => {});
+}
 
-  return {
-    info: () => mesh(),
-    status: () => st(),
-    trusted: () => trusted(),
-    toggleTrust: (value: boolean) => {
-      const id = mesh()?.server_id;
-      if (id) setServerTrusted(id, value);
-      setTrusted(value);
-    },
-    join,
-    leave,
-    portCheck: async () => {
-      try {
-        return (await nativeRooms()?.portCheck()) as PortCheck | undefined;
-      } catch {
-        return undefined;
-      }
-    },
-  };
+export function meshStatus(): Sidecar {
+  return st();
+}
+
+/** Trust helpers for settings pages. */
+export function meshTrusted(): boolean {
+  return trusted();
+}
+export function meshSetTrusted(value: boolean) {
+  const id = mesh()?.server_id;
+  if (id) setServerTrusted(id, value);
+  setTrusted(value);
 }
 
 const connected = (sc: Sidecar) => sc?.state === "online" || sc?.state === "connecting" || sc?.state === "preparing";
@@ -193,16 +171,20 @@ const connected = (sc: Sidecar) => sc?.state === "online" || sc?.state === "conn
 export function MeshHeaderButton(props: { channelId: string }) {
   const client = useClient();
   const { openModal } = useModals();
-  const controller = createMeshController(props.channelId, client);
+  onMount(() => void loadMeshInfo(props.channelId, client().api as unknown as Http));
+
   const tooltip = () => {
-    const info = controller.info();
-    const sc = controller.status();
+    const info = mesh();
+    const sc = st();
     if (!info || info.status !== "active") return "组网";
     const base = "组网 · " + labelFor(info.region) + " · " + info.node.name;
-    return sc && connected(sc) ? base + " · " + stateLabel(sc.state) + (sc.virtualIp ? " " + sc.virtualIp : "") : base;
+    return sc && connected(sc)
+      ? base + " · " + stateLabel(sc.state) + (sc.virtualIp ? " " + sc.virtualIp : "")
+      : base;
   };
+
   return (
-    <Show when={controller.info()?.status === "active"}>
+    <Show when={mesh()?.status === "active"}>
       <IconButton
         onPress={() =>
           openModal({
@@ -217,7 +199,12 @@ export function MeshHeaderButton(props: { channelId: string }) {
           },
         }}
       >
-        <Symbol>lan</Symbol>
+        <Show
+          when={!(st() && connected(st()))}
+          fallback={<Symbol>lan</Symbol>}
+        >
+          <Symbol>lan</Symbol>
+        </Show>
       </IconButton>
     </Show>
   );
@@ -226,28 +213,42 @@ export function MeshHeaderButton(props: { channelId: string }) {
 /** The dialog: notice, port detection, trust toggle, join / leave, current state. */
 export function MeshDialog(props: { show: boolean; onClose: () => void; channelId: string }) {
   const client = useClient();
-  const { showError } = useModals();
-  const controller = createMeshController(props.channelId, client);
   const [busy, setBusy] = createSignal(false);
   const [ports, setPorts] = createSignal<PortCheck>();
-  const info = () => controller.info();
-  const sc = () => controller.status();
-  const trusted = () => controller.trusted();
+  const info = () => mesh();
+  const sc = () => st();
 
   onMount(async () => {
-    setPorts(await controller.portCheck());
+    await loadMeshInfo(props.channelId, client().api as unknown as Http);
+    setPorts(await (nativeRooms()?.portCheck?.() ?? Promise.resolve(undefined)));
   });
 
   const joinNow = async () => {
     setBusy(true);
     try {
-      await controller.join();
+      await joinMesh(props.channelId, client().api as unknown as Http);
     } catch (error) {
-      showError(error);
+      // error already rendered from the signal
     } finally {
       setBusy(false);
     }
   };
+
+  const isTrustedServer = () => {
+    const id = info()?.server_id;
+    return !!id && readTrusted().includes(id);
+  };
+  const toggleTrust = (value: boolean) => {
+    const id = info()?.server_id;
+    if (id) rememberTrustedLocal(id, value);
+    setTrusted(value);
+  };
+  function rememberTrustedLocal(serverId: string, value: boolean) {
+    const list = readTrusted().filter((id) => id !== serverId);
+    if (value) list.push(serverId);
+    localStorage.setItem(TRUST_KEY, JSON.stringify(list));
+    setTrusted(value);
+  }
 
   return (
     <Show when={info()?.status === "active"}>
@@ -291,7 +292,7 @@ export function MeshDialog(props: { show: boolean; onClose: () => void; channelI
                 <Button variant="filled" isDisabled={busy() || !nativeRooms()} onPress={joinNow}>
                   {busy() ? "连接中…" : "我已了解风险，加入组网"}
                 </Button>
-                <Checkbox checked={trusted()} onChange={(e) => controller.toggleTrust(e.currentTarget.checked)}>
+                <Checkbox checked={isTrustedServer()} onChange={(e) => toggleTrust(e.currentTarget.checked)}>
                   信任此服务器，加入时不再提示
                 </Checkbox>
               </Row>
@@ -304,7 +305,7 @@ export function MeshDialog(props: { show: boolean; onClose: () => void; channelI
               <Show when={sc()?.virtualIp}>{" · " + sc()!.virtualIp}</Show>
               <Show when={!sc()?.virtualIp && info()?.my_ip}>{" · " + info()!.my_ip}</Show>
             </span>
-            <Button variant="text" isDisabled={busy()} onPress={() => void controller.leave()}>
+            <Button variant="text" isDisabled={busy()} onPress={() => void leaveMesh(client().api as unknown as Http)}>
               断开组网
             </Button>
           </Row>

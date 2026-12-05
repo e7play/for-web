@@ -8,7 +8,7 @@ import { useClient } from "@revolt/client";
 import { Button, CategoryButton, Checkbox, Column, FloatingSelect, MenuItem, Symbol } from "@revolt/ui";
 import type { Channel } from "@stoat/lib";
 
-import { isTrusted, setServerTrusted } from "../../../../../src/interface/channels/MeshBridge";
+import { isTrusted, meshSetTrusted } from "../../../../../src/interface/channels/MeshBridge";
 
 type Http = {
   get: (path: string, query?: Record<string, string>) => Promise<unknown>;
@@ -36,7 +36,7 @@ export function ChannelMeshSettings(props: { channel: Channel }) {
   const [mesh, setMesh] = createSignal<MeshInfo>();
   const [trusted, setTrusted] = createSignal(false);
   const [nodes, setNodes] = createSignal<NodeRow[]>([]);
-  const [provider, setProvider] = createSignal("easytier");
+  const [provider, setProvider] = createSignal<string>("easytier");
   const [region, setRegion] = createSignal("cn");
   const [nodeId, setNodeId] = createSignal<string>();
   const [msg, setMsg] = createSignal<string>();
@@ -100,7 +100,7 @@ export function ChannelMeshSettings(props: { channel: Channel }) {
   const toggleTrust = (value: boolean) => {
     const id = mesh()?.server_id ?? props.channel.serverId;
     if (!id) return;
-    setServerTrusted(id, value);
+    meshSetTrusted(value);
     setTrusted(value);
   };
 
@@ -138,7 +138,7 @@ export function ChannelMeshSettings(props: { channel: Channel }) {
               label="组网后端"
               value={provider()}
               onChange={(e) => {
-                setProvider(e.currentTarget.value);
+                setProvider(e.currentTarget.value ?? "easytier");
                 void loadNodes();
               }}
             >
@@ -149,7 +149,8 @@ export function ChannelMeshSettings(props: { channel: Channel }) {
               label="节点区域"
               value={region()}
               onChange={(e) => {
-                setRegion(e.currentTarget.value ?? "cn");
+                const v = e.currentTarget.value ?? "cn";
+                setRegion(v);
                 void loadNodes();
               }}
             >
