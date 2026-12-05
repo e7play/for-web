@@ -33,9 +33,9 @@ export function CreateChannelModal(
         | { id: string; name: string; type: string; region: string; community: boolean; health: string };
       // defensive: accept a single object or an array
       const list = Array.isArray(raw) ? raw : [raw];
-      console.debug("[e7] nodes fetched:", JSON.stringify(list));
+      console.info("[e7] nodes fetched:", JSON.stringify(list));
       const usable = list.map((n) => ({ ...n, kind: n.type })).filter((n) => n.region === region() && n.kind === provider());
-      console.debug("[e7] nodes after filter:", JSON.stringify(usable));
+      console.info("[e7] nodes after filter:", JSON.stringify(usable));
       setNodes(usable);
       if (usable.length) setNodeId(nodeId() && usable.some((n) => n.id === nodeId()) ? nodeId() : usable[0].id);
     } catch {
