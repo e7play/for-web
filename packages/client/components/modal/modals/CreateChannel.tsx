@@ -6,7 +6,7 @@ import { useClient } from "@revolt/client";
 import { Trans, useLingui } from "@lingui/solid/macro";
 
 import { useNavigate } from "@revolt/routing";
-import { Checkbox, Column, Dialog, DialogProps, Form2, Radio2 } from "@revolt/ui";
+import { Checkbox, Column, Dialog, DialogProps, FloatingSelect, Form2, MenuItem, Radio2 } from "@revolt/ui";
 
 import { useModals } from "..";
 import { Modals } from "../types";
@@ -150,15 +150,28 @@ export function CreateChannelModal(
             组网房间（进入此频道的成员自动连接组网）
           </Checkbox>
           <Show when={mesh()}>
-            <Form2.Radio control={providerControl}>
-              <Radio2.Option value="easytier">EasyTier（推荐，自建中继）</Radio2.Option>
-              <Radio2.Option value="headscale">Headscale / Tailscale（P2，控制面未部署）</Radio2.Option>
-            </Form2.Radio>
-
-            <Form2.Radio control={regionControl}>
-              <Radio2.Option value="cn">国内节点</Radio2.Option>
-              <Radio2.Option value="intl">海外节点</Radio2.Option>
-            </Form2.Radio>
+            <FloatingSelect
+              label="组网后端"
+              value={providerControl.value}
+              onChange={(e) => {
+                providerControl.setValue(e.currentTarget.value as "easytier" | "headscale");
+                void loadNodes();
+              }}
+            >
+              <MenuItem value="easytier">EasyTier（推荐，自建中继）</MenuItem>
+              <MenuItem value="headscale">Headscale / Tailscale（P2，控制面未部署）</MenuItem>
+            </FloatingSelect>
+            <FloatingSelect
+              label="节点区域"
+              value={regionControl.value}
+              onChange={(e) => {
+                regionControl.setValue(e.currentTarget.value ?? "cn");
+                void loadNodes();
+              }}
+            >
+              <MenuItem value="cn">国内</MenuItem>
+              <MenuItem value="intl">海外</MenuItem>
+            </FloatingSelect>
 
             <p style={{ "font-size": "13px", color: "var(--md-sys-color-on-surface-variant)", margin: "4px 0 0" }}>中继节点</p>
             <Show
