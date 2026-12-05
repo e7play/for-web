@@ -22,6 +22,9 @@ export function useNotifications() {
   const { showError } = useModals();
 
   const supportsNotification = "Notification" in window;
+  // e7: Electron has no Web Push API; the desktop shell shows native notifications instead.
+  const supportsPush =
+    "serviceWorker" in navigator && "PushManager" in window && !window.native;
 
   const onDeny = async (showModal?: boolean) => {
     settings.resetNotificationsState("denied");
@@ -124,6 +127,10 @@ export function useNotifications() {
   };
 
   const enablePushSubscription = async (repair = false) => {
+    if (!supportsPush) {
+      settings.pushNotificationsState = "unsupported";
+      return;
+    }
     settings.pushNotificationsState = "allowed";
     try {
       await setUpServiceWorkerSubscription(getClient());
