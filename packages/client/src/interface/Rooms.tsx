@@ -82,6 +82,7 @@ type Http = {
   get: (path: string) => Promise<unknown>;
   put: (path: string, body: unknown) => Promise<unknown>;
   post: (path: string, body: unknown) => Promise<unknown>;
+  patch: (path: string, body: unknown) => Promise<unknown>;
   delete: (path: string) => Promise<unknown>;
 };
 // Captures the accessor obtained at setup time; the raw api is read lazily per call.
@@ -91,6 +92,7 @@ const http = (client: () => { api: unknown }): Http => {
     get: (path) => raw().get(path),
     put: (path, body) => raw().put(path, body),
     post: (path, body) => raw().post(path, body),
+    patch: (path, body) => raw().patch(path, body),
     delete: (path) => raw().delete(path),
   };
 };
@@ -328,21 +330,30 @@ function RoomDetail(props: { id: string }) {
   const [bundleObj, setBundleObj] = createSignal<Bundle>();
   const [rawJson, setRawJson] = createSignal(false);
   let heartbeat: number | undefined;
+  let refreshTimer: number | undefined;
+  const sendHeartbeat = (st: Sidecar, b?: Bundle) => {
+    const bb = b ?? bundleObj();
+    if (!st || st.state === "idle" || !bb?.easytier) return;
+    return api.put(`/rooms/${props.id}/members/@me/heartbeat`, {
+      state: st.state === "online" ? "online" : st.state === "connecting" || st.state === "preparing" ? "connecting" : "offline",
+      virtual_ip: st.virtualIp ?? bb.easytier.ipv4?.split("/")[0] ?? "",
+    });
+  };
   onMount(() => {
-    nativeRooms()?.onStatus((st) => setSidecar(st as Sidecar));
+    // member states / ips change while the page is open: refresh every 10s
+    refreshTimer = window.setInterval(() => void load(), 10_000);
+    nativeRooms()?.onStatus((st) => {
+      setSidecar(st as Sidecar);
+      // reflect connectivity immediately instead of waiting for the next heartbeat tick
+      void sendHeartbeat(st as Sidecar);
+      if ((st as Sidecar)?.state === "online") void load();
+    });
     nativeRooms()?.status().then((st) => setSidecar(st as Sidecar));
-    heartbeat = window.setInterval(() => {
-      const st = sidecar();
-      const b = bundleObj();
-      if (!st || st.state === "idle" || !b?.easytier) return;
-      void api.put(`/rooms/${props.id}/members/@me/heartbeat`, {
-        state: st.state === "online" ? "online" : st.state === "connecting" || st.state === "preparing" ? "connecting" : "offline",
-        virtual_ip: b.easytier.ipv4?.split("/")[0],
-      });
-    }, 30_000);
+    heartbeat = window.setInterval(() => void sendHeartbeat(sidecar()), 30_000);
   });
   onCleanup(() => {
     if (heartbeat) window.clearInterval(heartbeat);
+    if (refreshTimer) window.clearInterval(refreshTimer);
   });
 
   async function load() {
@@ -362,7 +373,18 @@ function RoomDetail(props: { id: string }) {
     return id ? client().servers.get(id)?.name ?? id : "";
   };
   const user = (id: string) => client().users.get(id);
-
+  const [editingIp, setEditingIp] = createSignal(false);
+  const [ipDraft, setIpDraft] = createSignal("");
+  async function saveIp() {
+    try {
+      await api.patch(`/rooms/${props.id}/members/@me`, { ip: ipDraft().trim() });
+      snackbar.show({ message: "IP 已更新，重新加入组网后生效" });
+      setEditingIp(false);
+      await load();
+    } catch (error) {
+      snackbar.show({ message: errorText(error, "修改失败") });
+    }
+  }
   async function join() {
     try {
       setRoom((await api.put(`/rooms/${props.id}/members/@me`, {})) as RoomView);
@@ -475,6 +497,16 @@ function RoomDetail(props: { id: string }) {
                         </OverflowingText>
                         <Secondary>
                           {m.virtual_ip?.split("/")[0] ?? "—"} · {stateLabel(stateOf(m))}
+                          <Show when={m.user_id === me() && !editingIp()}>
+                            {" "}<a href="#" style={{ color: "var(--md-sys-color-primary)", "font-size": "12px" }} onClick={(e) => { e.preventDefault(); setIpDraft(m.virtual_ip?.split("/")[0] ?? ""); setEditingIp(true); }}>改 IP</a>
+                          </Show>
+                          <Show when={m.user_id === me() && editingIp()}>
+                            <div style={{ display: "inline-flex", gap: "6px", "margin-left": "8px" }} onClick={(e) => e.stopPropagation()}>
+                              <input value={ipDraft()} onInput={(e) => setIpDraft(e.currentTarget.value)} style={{ width: "130px", padding: "2px 6px", "border-radius": "6px", border: "1px solid var(--md-sys-color-outline-variant)", background: "var(--md-sys-color-surface)", color: "inherit" }} />
+                              <Button variant="text" onPress={saveIp}>保存</Button>
+                              <Button variant="text" onPress={() => setEditingIp(false)}>取消</Button>
+                            </div>
+                          </Show>
                         </Secondary>
                       </div>
                     </div>
