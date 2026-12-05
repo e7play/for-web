@@ -1,8 +1,9 @@
 /**
  * e7: mesh channel control. The mesh session is GLOBAL (module-level signals):
  * once joined it survives channel switches; only an explicit disconnect (or
- * quitting the app) tears it down. The header button shows state via tooltip
- * and opens the dialog (notice + port check + trust on first join).
+ * quitting the app) tears it down. Joining another mesh channel warns that the
+ * current session will be disconnected. sessionChannel tracks ownership so
+ * other channels never mistake the session as theirs.
  */
 import { For, Show, createSignal, onMount } from "solid-js";
 import { useClient } from "@revolt/client";
@@ -70,7 +71,6 @@ const errorText = (error: unknown) => {
   return String(e.error ?? e.type ?? error).slice(0, 200);
 };
 
-// Per-server trust, remembered in localStorage.
 const TRUST_KEY = "e7:mesh:trustedServers";
 function readTrusted(): string[] {
   try {
@@ -88,24 +88,36 @@ export function setServerTrusted(serverId: string, value: boolean) {
   localStorage.setItem(TRUST_KEY, JSON.stringify(list));
 }
 
-// ---------------------------------------------------------------------------
-// Global mesh session (survives channel switches)
-
+// Global session signals: shared by every channel header button + dialog.
 const [mesh, setMesh] = createSignal<MeshInfo>();
 const [st, setSt] = createSignal<Sidecar>();
+const [sessionChannel, setSessionChannel] = createSignal<string>();
 const [trusted, setTrusted] = createSignal(false);
 let heartbeat: number | undefined;
 let activeChannelId: string | undefined;
 
 export async function loadMeshInfo(channelId: string, api: Http) {
+  // clear first: never show the previous channel's state on this channel
+  setMesh(undefined);
   try {
     const info = (await api.get("/channels/" + channelId + "/mesh")) as MeshInfo;
     setMesh(info);
     setTrusted(isTrusted(info.server_id));
   } catch {
-    // no permission or channel gone
+    setMesh(undefined);
   }
 }
+
+const connected = (sc: Sidecar) => sc?.state === "online" || sc?.state === "connecting" || sc?.state === "preparing";
+const sessionFor = (channelId?: string) => (sessionChannel() === channelId ? st() : undefined);
+const sessionConnectedHere = (channelId: string) => {
+  const sc = sessionFor(channelId);
+  return !!sc && connected(sc);
+};
+const sessionElsewhere = (channelId: string) => {
+  const id = sessionChannel();
+  return !!id && id !== channelId && connected(st());
+};
 
 export async function joinMesh(channelId: string, api: Http) {
   if (!nativeRooms()) return;
@@ -114,6 +126,7 @@ export async function joinMesh(channelId: string, api: Http) {
     await leaveMesh(api);
   }
   activeChannelId = channelId;
+  setSessionChannel(channelId);
   nativeRooms()!.onStatus((s) => {
     const sc: Sidecar = s as Sidecar;
     if (!sc) return;
@@ -147,15 +160,12 @@ export async function leaveMesh(api: Http) {
   heartbeat = undefined;
   await nativeRooms()?.leave();
   const channelId = activeChannelId;
+  activeChannelId = undefined;
+  setSessionChannel(undefined);
   setSt({ state: "idle" });
   if (channelId) void api.put("/channels/" + channelId + "/mesh/heartbeat", { state: "offline" }).catch(() => {});
 }
 
-export function meshStatus(): Sidecar {
-  return st();
-}
-
-/** Trust helpers for settings pages. */
 export function meshTrusted(): boolean {
   return trusted();
 }
@@ -165,8 +175,6 @@ export function meshSetTrusted(value: boolean) {
   setTrusted(value);
 }
 
-const connected = (sc: Sidecar) => sc?.state === "online" || sc?.state === "connecting" || sc?.state === "preparing";
-
 /** Header icon button: tooltip = mesh + node + state; opens the dialog. */
 export function MeshHeaderButton(props: { channelId: string }) {
   const client = useClient();
@@ -175,12 +183,10 @@ export function MeshHeaderButton(props: { channelId: string }) {
 
   const tooltip = () => {
     const info = mesh();
-    const sc = st();
     if (!info || info.status !== "active") return "组网";
     const base = "组网 · " + labelFor(info.region) + " · " + info.node.name;
-    return sc && connected(sc)
-      ? base + " · " + stateLabel(sc.state) + (sc.virtualIp ? " " + sc.virtualIp : "")
-      : base;
+    const sc = sessionFor(props.channelId);
+    return sc && connected(sc) ? base + " · " + stateLabel(sc.state) + (sc.virtualIp ? " " + sc.virtualIp : "") : base;
   };
 
   return (
@@ -199,12 +205,7 @@ export function MeshHeaderButton(props: { channelId: string }) {
           },
         }}
       >
-        <Show
-          when={!(st() && connected(st()))}
-          fallback={<Symbol>lan</Symbol>}
-        >
-          <Symbol>lan</Symbol>
-        </Show>
+        <Symbol>lan</Symbol>
       </IconButton>
     </Show>
   );
@@ -216,7 +217,7 @@ export function MeshDialog(props: { show: boolean; onClose: () => void; channelI
   const [busy, setBusy] = createSignal(false);
   const [ports, setPorts] = createSignal<PortCheck>();
   const info = () => mesh();
-  const sc = () => st();
+  const sc = () => sessionFor(props.channelId);
 
   onMount(async () => {
     await loadMeshInfo(props.channelId, client().api as unknown as Http);
@@ -261,9 +262,17 @@ export function MeshDialog(props: { show: boolean; onClose: () => void; channelI
         </Row>
 
         <Show
-          when={connected(sc())}
+          when={sessionConnectedHere(props.channelId)}
           fallback={
             <>
+              <Show when={sessionElsewhere(props.channelId)}>
+                <Warn>
+                  <div style={{ "font-weight": 700, "margin-bottom": "4px" }}>
+                    ⚠ 当前已连接另一个组网频道的网络
+                  </div>
+                  <div>加入本频道的组网会先断开之前的连接。</div>
+                </Warn>
+              </Show>
               <Warn>
                 <div style={{ "font-weight": 700, "margin-bottom": "4px" }}>
                   <Symbol size={14}>warning</Symbol> {info()!.notice?.title ?? "加入组网前请确认"}
