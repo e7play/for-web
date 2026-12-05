@@ -6,7 +6,7 @@ import { useClient } from "@revolt/client";
 import { Trans, useLingui } from "@lingui/solid/macro";
 
 import { useNavigate } from "@revolt/routing";
-import { Column, Dialog, DialogProps, Form2, Radio2 } from "@revolt/ui";
+import { Checkbox2, Column, Dialog, DialogProps, FloatingSelect, Form2, MenuItem, Radio2 } from "@revolt/ui";
 
 import { useModals } from "..";
 import { Modals } from "../types";
@@ -115,26 +115,22 @@ export function CreateChannelModal(
           </Form2.Radio>
 
           {/* e7: mesh channel */}
-          <label style={{ display: "flex", "align-items": "center", gap: "8px", "font-size": "14px" }}>
-            <input
-              type="checkbox"
-              checked={mesh()}
-              onChange={(e) => setMesh(e.currentTarget.checked)}
-            />
+          <Checkbox2
+            name="mesh"
+            checked={mesh()}
+            onChange={(event) => setMesh(event.currentTarget.checked)}
+          >
             组网房间（进入此频道的成员自动连接组网）
-          </label>
+          </Checkbox2>
           <Show when={mesh()}>
-            <label style={{ display: "flex", "align-items": "center", gap: "8px", "font-size": "14px" }}>
-              节点区域
-              <select
-                value={region()}
-                onChange={(e) => setRegion(e.currentTarget.value)}
-                style={{ padding: "4px 8px", "border-radius": "6px", background: "var(--md-sys-color-surface-container-high)", color: "inherit" }}
-              >
-                <option value="cn">国内</option>
-                <option value="intl">海外</option>
-              </select>
-            </label>
+            <FloatingSelect
+              label="节点区域"
+              value={region()}
+              onChange={(e) => setRegion(e.currentTarget.value ?? "cn")}
+            >
+              <MenuItem value="cn">国内</MenuItem>
+              <MenuItem value="intl">海外</MenuItem>
+            </FloatingSelect>
           </Show>
         </Column>
       </form>
