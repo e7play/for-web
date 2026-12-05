@@ -8,7 +8,7 @@ import { useClient } from "@revolt/client";
 import { Button, CategoryButton, Checkbox, Column, FloatingSelect, MenuItem, Symbol } from "@revolt/ui";
 import type { Channel } from "@stoat/lib";
 
-import { isTrusted, setServerTrusted } from "../../../../interface/channels/MeshBridge";
+import { isTrusted, setServerTrusted } from "../../../../../src/interface/channels/MeshBridge";
 
 type Http = {
   get: (path: string, query?: Record<string, string>) => Promise<unknown>;
@@ -61,7 +61,7 @@ export function ChannelMeshSettings(props: { channel: Channel }) {
       setTrusted(isTrusted(info.server_id));
       await loadNodes();
     } catch {
-      // not a mesh channel and the api said so; nothing else to show
+      // channel has no mesh and the api said so
     }
   });
 
@@ -109,7 +109,12 @@ export function ChannelMeshSettings(props: { channel: Channel }) {
       <Show when={mesh()}>
         <CategoryButton.Group>
           <CategoryButton
-            action={<Checkbox checked={trusted()} onChange={(e) => toggleTrust(e.currentTarget.checked)} />}
+            action={
+              <Checkbox
+                checked={trusted()}
+                onChange={(e) => toggleTrust(e.currentTarget.checked)}
+              />
+            }
             onClick={() => toggleTrust(!trusted())}
             icon={<Symbol size={22}>verified_user</Symbol>}
             description={trusted() ? "加入此服务器的组网时不再弹安全提示" : "每次加入组网都会先显示安全提示"}
@@ -152,12 +157,20 @@ export function ChannelMeshSettings(props: { channel: Channel }) {
               <MenuItem value="intl">海外</MenuItem>
             </FloatingSelect>
             <p style={{ "font-size": "13px", color: "var(--md-sys-color-on-surface-variant)", margin: 0 }}>中继节点</p>
-            <Show when={nodes().length} fallback={<p style={{ "font-size": "13px", color: "var(--md-sys-color-error)" }}>此组合暂无上线节点</p>}>
+            <Show
+              when={nodes().length}
+              fallback={<p style={{ "font-size": "13px", color: "var(--md-sys-color-error)" }}>此组合暂无上线节点</p>}
+            >
               <CategoryButton.Group>
                 <For each={nodes()}>
                   {(n) => (
                     <CategoryButton
-                      action={<input type="radio" name="e7-mesh-node" checked={(nodeId() ?? nodes()[0].id) === n.id} onChange={() => setNodeId(n.id)} />}
+                      action={
+                        <Checkbox
+                          checked={(nodeId() ?? nodes()[0].id) === n.id}
+                          onChange={(e) => e.currentTarget.checked && setNodeId(n.id)}
+                        />
+                      }
                       onClick={() => setNodeId(n.id)}
                       icon={<Symbol size={22}>router</Symbol>}
                       description={n.health + (n.community ? " · 社区节点" : " · 官方节点")}
