@@ -206,17 +206,6 @@ export function MeshBridge(props: { channelId: string }) {
     void sendHeartbeat("offline");
   };
 
-  const enable = async () => {
-    setBusy(true);
-    try {
-      setMesh((await api().put("/channels/" + props.channelId + "/mesh", { provider: "easytier", region: "cn" })) as MeshInfo);
-    } catch (error) {
-      setSt({ state: "error", detail: String(error).slice(0, 200) });
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const connected = () => {
     const s = st()?.state;
     return s === "online" || s === "connecting" || s === "preparing";
@@ -231,22 +220,9 @@ export function MeshBridge(props: { channelId: string }) {
           : "idle";
 
   return (
-    <Show when={mesh()}>
+    <Show when={mesh()?.status === "active"}>
       <Bar>
         <Symbol size={16}>lan</Symbol>
-        <Show
-          when={mesh()!.status === "active"}
-          fallback={
-            <>
-              <span>组网频道（未开启）</span>
-              <Show when={nativeRooms()}>
-                <Button variant="text" isDisabled={busy()} onPress={enable}>
-                  开启组网
-                </Button>
-              </Show>
-            </>
-          }
-        >
           <span>
             组网频道 · {labelFor(mesh()!.region)} · {mesh()!.node.name}
           </span>
@@ -308,7 +284,6 @@ export function MeshBridge(props: { channelId: string }) {
           <Show when={!nativeRooms()}>
             <span>· 浏览器无法组网，请使用桌面端</span>
           </Show>
-        </Show>
       </Bar>
     </Show>
   );
