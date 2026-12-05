@@ -42,6 +42,13 @@ declare global {
       ): void;
       screenPickerCallback(idx: number, audio: boolean): void;
       isWayland?(): Promise<boolean>;
+      // e7: networking sidecar (EasyTier) for rooms
+      rooms?: {
+        join(bundle: unknown): Promise<unknown>;
+        leave(): Promise<unknown>;
+        status(): Promise<unknown>;
+        onStatus(callback: (status: unknown) => void): void;
+      };
     };
 
     desktopConfig: {

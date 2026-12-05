@@ -46,7 +46,7 @@ import "./index.css";
 import { DevelopmentPage } from "./interface/Development";
 import { Discover } from "./interface/Discover";
 import { Friends } from "./interface/Friends";
-import { Rooms } from "./interface/Rooms";
+import { RoomLauncher, Rooms } from "./interface/Rooms";
 import { HomePage } from "./interface/Home";
 import { ServerHome } from "./interface/ServerHome";
 import { ChannelPage } from "./interface/channels/ChannelPage";
@@ -175,6 +175,7 @@ const routes = () => (
       <Route path="/invite/:code" component={InviteRedirect} />
       <Route path="/bot/:code" component={BotRedirect} />
       <Route path="/friends" component={Friends} />
+      <Route path="/room/:id/join" component={RoomLauncher} />
       <Route path="/rooms/join/:code" component={Rooms} />
       <Route path="/rooms/:id" component={Rooms} />
       <Route path="/rooms" component={Rooms} />

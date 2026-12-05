@@ -1,4 +1,4 @@
-import { For, Show, Switch, Match, createSignal, onMount } from "solid-js";
+import { For, Show, Switch, Match, createSignal, onCleanup, onMount } from "solid-js";
 import { useNavigate, useParams } from "@revolt/routing";
 import { useClient } from "@revolt/client";
 import { useModals } from "@revolt/modal";
@@ -49,6 +49,32 @@ type RoomView = {
   node: { name: string; type: string; region: string; community: boolean; health: string };
 };
 type Invite = { code: string; room_id: string; max_uses?: number; uses: number };
+type Bundle = {
+  provider: string;
+  easytier?: {
+    network_name: string;
+    network_secret: string;
+    ipv4?: string;
+    hostname: string;
+    peers: string[];
+  };
+};
+type Sidecar =
+  | { state: "idle" | "preparing" | "connecting" | "online" | "offline" | "error"; room?: string; version?: string; detail?: string; virtualIp?: string }
+  | undefined;
+const nativeRooms = () => window.native?.rooms;
+const etArgs = (et: NonNullable<Bundle["easytier"]>) =>
+  [
+    "--network-name", et.network_name,
+    "--network-secret", et.network_secret,
+    "--hostname", et.hostname,
+    ...(et.ipv4 ? ["--ipv4", et.ipv4] : []),
+    ...(et.peers ?? []).flatMap((p) => ["--peers", p]),
+  ].join(" ");
+const linuxCommand = (et: NonNullable<Bundle["easytier"]>) => `sudo easytier-core ${etArgs(et)}`;
+const windowsCommand = (et: NonNullable<Bundle["easytier"]>) => `.\\easytier-core.exe ${etArgs(et)}`;
+const stateLabelZh = (st: string) =>
+  ({ idle: "未连接", preparing: "准备中", connecting: "连接中", online: "在线", offline: "已断开", error: "错误" })[st] ?? st;
 
 // Our routes are not in stoat-api's typed route table; talk to the wrapper loosely.
 // NOTE: useClient() must be called during component setup (it uses context), never lazily.
@@ -298,6 +324,26 @@ function RoomDetail(props: { id: string }) {
   const [room, setRoom] = createSignal<RoomView>();
   const [bundle, setBundle] = createSignal<string>();
   const [invite, setInvite] = createSignal<Invite>();
+  const [sidecar, setSidecar] = createSignal<Sidecar>();
+  const [bundleObj, setBundleObj] = createSignal<Bundle>();
+  const [rawJson, setRawJson] = createSignal(false);
+  let heartbeat: number | undefined;
+  onMount(() => {
+    nativeRooms()?.onStatus((st) => setSidecar(st as Sidecar));
+    nativeRooms()?.status().then((st) => setSidecar(st as Sidecar));
+    heartbeat = window.setInterval(() => {
+      const st = sidecar();
+      const b = bundleObj();
+      if (!st || st.state === "idle" || !b?.easytier) return;
+      void api.put(`/rooms/${props.id}/members/@me/heartbeat`, {
+        state: st.state === "online" ? "online" : st.state === "connecting" || st.state === "preparing" ? "connecting" : "offline",
+        virtual_ip: b.easytier.ipv4?.split("/")[0],
+      });
+    }, 30_000);
+  });
+  onCleanup(() => {
+    if (heartbeat) window.clearInterval(heartbeat);
+  });
 
   async function load() {
     try {
@@ -334,13 +380,41 @@ function RoomDetail(props: { id: string }) {
     snackbar.show({ message: "房间已关闭" });
     navigate("/rooms");
   }
-  async function showBundle() {
+  async function fetchBundle(): Promise<Bundle | undefined> {
     try {
-      const b = await api.get(`/rooms/${props.id}/members/@me/join-bundle`);
+      const b = (await api.get(`/rooms/${props.id}/members/@me/join-bundle`)) as Bundle;
+      setBundleObj(b);
       setBundle(JSON.stringify(b, null, 2));
+      return b;
     } catch (error) {
       snackbar.show({ message: errorText(error, "还没有加入房间") });
+      return undefined;
     }
+  }
+  async function showBundle() {
+    await fetchBundle();
+  }
+  /** Desktop: hand the bundle to the sidecar; browser: show the manual command. */
+  async function joinNetwork() {
+    const b = await fetchBundle();
+    if (!b) return;
+    if (nativeRooms()) {
+      try {
+        setSidecar((await nativeRooms()!.join(b)) as Sidecar);
+        // send one heartbeat right away so the member list reflects the connection
+        await api.put(`/rooms/${props.id}/members/@me/heartbeat`, { state: "connecting", virtual_ip: b.easytier?.ipv4?.split("/")[0] });
+      } catch (error) {
+        snackbar.show({ message: errorText(error, "组网启动失败") });
+        setSidecar({ state: "error", detail: errorText(error, "组网启动失败") });
+      }
+    } else {
+      snackbar.show({ message: "浏览器无法直接组网，请按下面的命令手动运行，或使用桌面端" });
+    }
+  }
+  async function leaveNetwork() {
+    await nativeRooms()?.leave();
+    setSidecar({ state: "idle" });
+    await api.put(`/rooms/${props.id}/members/@me/heartbeat`, { state: "joined" }).catch(() => {});
   }
   async function createInvite() {
     try {
@@ -409,16 +483,24 @@ function RoomDetail(props: { id: string }) {
           </div>
           <div style={{ flex: "1 1 240px", display: "flex", "flex-direction": "column", gap: "10px", "align-items": "stretch" }}>
             <Show when={isMember()} fallback={<Button onPress={join}>加入房间</Button>}>
-              <Button
-                onPress={() => {
-                  window.location.href = `e7://room/${props.id}/join`;
-                  void showBundle();
-                }}
-              >
-                加入组网
-              </Button>
+              <Button onPress={joinNetwork}>加入组网</Button>
+              <Show when={sidecar() && sidecar()!.state !== "idle"}>
+                <Button variant="text" onPress={leaveNetwork}>
+                  断开组网
+                </Button>
+              </Show>
+              <Show when={sidecar() && sidecar()!.state !== "idle" ? sidecar() : undefined} keyed>
+                {(st) => (
+                  <Secondary style={{ "font-size": "13px" }}>
+                    组网：{stateLabelZh(st.state)}
+                    {st.version ? ` · EasyTier ${st.version}` : ""}
+                    {st.virtualIp ? ` · ${st.virtualIp}` : ""}
+                    <Show when={st.detail}>{" "}（{st.detail}）</Show>
+                  </Secondary>
+                )}
+              </Show>
               <Button variant="tonal" onPress={showBundle}>
-                查看入网参数
+                查看启动命令
               </Button>
               <Button variant="tonal" onPress={createInvite}>
                 生成邀请
@@ -448,18 +530,89 @@ function RoomDetail(props: { id: string }) {
                 </Button>
               </Show>
             </Show>
-            <Show when={bundle()}>
-              <pre style={{ "font-size": "12px", "white-space": "pre-wrap", "user-select": "text", background: "var(--md-sys-color-surface-container-high)", padding: "10px", "border-radius": "10px" }}>
-                {bundle()}
-              </pre>
+            <Show when={bundleObj()?.easytier} keyed>
+              {(et) => (
+                <div style={{ display: "flex", "flex-direction": "column", gap: "8px" }}>
+                  <Secondary style={{ "font-size": "12px" }}>
+                    手动运行（Linux 需 root；Windows 用管理员 PowerShell，在 easytier-core.exe 所在目录）：
+                  </Secondary>
+                  <CommandBlock label="Linux" command={linuxCommand(et)} />
+                  <CommandBlock label="Windows" command={windowsCommand(et)} />
+                  <Button variant="text" onPress={() => setRawJson(!rawJson())}>
+                    {rawJson() ? "隐藏原始参数" : "显示原始参数 (JSON)"}
+                  </Button>
+                  <Show when={rawJson()}>
+                    <pre style={{ "font-size": "12px", "white-space": "pre-wrap", "user-select": "text", background: "var(--md-sys-color-surface-container-high)", padding: "10px", "border-radius": "10px" }}>
+                      {bundle()}
+                    </pre>
+                  </Show>
+                </div>
+              )}
             </Show>
             <Secondary style={{ "font-size": "12px" }}>
-              组网需要桌面端；未安装时可按入网参数手动运行 easytier-core。
+              「加入组网」在桌面端会自动下载 EasyTier 运行时并启动；浏览器里请用上面的命令。
             </Secondary>
           </div>
         </div>
       </main>
     </>
+  );
+}
+
+/** /room/:id/join — the e7:// deep link target. Joins via the desktop sidecar, then opens the room. */
+export function RoomLauncher() {
+  const params = useParams<{ id: string }>();
+  const props = { get id() { return params.id; } };
+  const client = useClient();
+  const api = http(client);
+  const navigate = useNavigate();
+  const snackbar = useSnackbar();
+  onMount(async () => {
+    if (!nativeRooms()) {
+      snackbar.show({ message: "需要桌面端才能一键组网" });
+      navigate(`/rooms/${props.id}`);
+      return;
+    }
+    try {
+      // Join the room first if needed (public rooms), then start the sidecar.
+      await api.put(`/rooms/${props.id}/members/@me`, {});
+    } catch {
+      /* already a member, or needs an invite — the bundle call below reports it */
+    }
+    try {
+      const b = (await api.get(`/rooms/${props.id}/members/@me/join-bundle`)) as Bundle;
+      await nativeRooms()!.join(b);
+      snackbar.show({ message: "正在加入组网…" });
+    } catch (error) {
+      snackbar.show({ message: errorText(error, "组网启动失败") });
+    }
+    navigate(`/rooms/${props.id}`);
+  });
+  return (
+    <>
+      <Header placement="primary">
+        <HeaderIcon>
+          <Symbol>cable</Symbol>
+        </HeaderIcon>
+        正在加入组网…
+      </Header>
+    </>
+  );
+}
+
+function CommandBlock(props: { label: string; command: string }) {
+  const snackbar = useSnackbar();
+  return (
+    <div style={{ background: "var(--md-sys-color-surface-container-high)", padding: "10px", "border-radius": "10px" }}>
+      <div style={{ display: "flex", "align-items": "center", "margin-bottom": "6px" }}>
+        <Secondary style={{ "font-size": "12px", "font-weight": 700, "text-transform": "uppercase" }}>{props.label}</Secondary>
+        <div style={{ flex: "1 1 auto" }} />
+        <Button variant="text" onPress={() => { void navigator.clipboard.writeText(props.command); snackbar.show({ message: "已复制" }); }}>
+          复制
+        </Button>
+      </div>
+      <pre style={{ margin: 0, "font-size": "12px", "white-space": "pre-wrap", "word-break": "break-all", "user-select": "text" }}>{props.command}</pre>
+    </div>
   );
 }
 
