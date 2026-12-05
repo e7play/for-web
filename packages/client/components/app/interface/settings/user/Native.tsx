@@ -48,6 +48,7 @@ declare global {
         leave(): Promise<unknown>;
         status(): Promise<unknown>;
         ensure(): Promise<{ ok: boolean; version?: string; core?: string; error?: string }>;
+        portCheck(): Promise<{ ssh: boolean; rdp: boolean }>;
         onStatus(callback: (status: unknown) => void): void;
       };
     };

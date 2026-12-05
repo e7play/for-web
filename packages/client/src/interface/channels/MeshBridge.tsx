@@ -1,6 +1,7 @@
 /**
  * e7: channel mesh bridge. Mesh channels never connect automatically: the bar
- * shows the server's safety notice and joins only after an explicit click.
+ * shows the server's safety notice (plus live port detection from the desktop
+ * sidecar) and joins only after an explicit click. Servers can be trusted.
  */
 import { For, Show, createSignal, onCleanup, onMount } from "solid-js";
 import { useClient } from "@revolt/client";
@@ -14,12 +15,15 @@ type Http = {
 
 type MeshInfo = {
   status: string;
+  server_id?: string;
   region: string;
   provider: string;
   node: { name: string; health: string };
   my_ip?: string;
   notice?: { title: string; body: string[] };
 };
+
+type PortCheck = { ssh: boolean; rdp: boolean };
 
 type Sidecar =
   | {
@@ -81,6 +85,24 @@ const stateLabel = (st: string) =>
 
 const labelFor = (region: string) => (region === "cn" ? "国内" : region === "intl" ? "海外" : region);
 
+// Per-server trust: remembered in localStorage so the notice can be skipped next time.
+const TRUST_KEY = "e7:mesh:trustedServers";
+function readTrusted(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(TRUST_KEY) ?? "[]") as string[];
+  } catch {
+    return [];
+  }
+}
+function isTrusted(serverId?: string): boolean {
+  return !!serverId && readTrusted().includes(serverId);
+}
+function rememberTrusted(serverId: string, value: boolean) {
+  const list = readTrusted().filter((id) => id !== serverId);
+  if (value) list.push(serverId);
+  localStorage.setItem(TRUST_KEY, JSON.stringify(list));
+}
+
 export function MeshBridge(props: { channelId: string }) {
   const client = useClient();
   const api = () => client().api as unknown as Http;
@@ -88,6 +110,8 @@ export function MeshBridge(props: { channelId: string }) {
   const [st, setSt] = createSignal<Sidecar>();
   const [busy, setBusy] = createSignal(false);
   const [noticeOpen, setNoticeOpen] = createSignal(false);
+  const [ports, setPorts] = createSignal<PortCheck>();
+  const [trusted, setTrusted] = createSignal(false);
   let heartbeat: number | undefined;
 
   const sendHeartbeat = (state: string, ip?: string) =>
@@ -124,7 +148,9 @@ export function MeshBridge(props: { channelId: string }) {
 
   onMount(async () => {
     try {
-      setMesh((await api().get("/channels/" + props.channelId + "/mesh")) as MeshInfo);
+      const info = (await api().get("/channels/" + props.channelId + "/mesh")) as MeshInfo;
+      setMesh(info);
+      setTrusted(isTrusted(info.server_id));
     } catch {
       // no permission or channel gone
     }
@@ -138,7 +164,19 @@ export function MeshBridge(props: { channelId: string }) {
     }
   });
 
-  /** The explicit confirmation: only this function requests a join bundle. */
+  /** Show the notice and probe 22/3389 on this machine via the sidecar. */
+  const openNotice = async () => {
+    setPorts(undefined);
+    setNoticeOpen(true);
+    if (nativeRooms()?.portCheck) {
+      try {
+        setPorts(await nativeRooms()!.portCheck());
+      } catch {
+        // detection unavailable: the generic warnings are still shown
+      }
+    }
+  };
+
   const confirmJoin = async () => {
     setBusy(true);
     try {
@@ -147,6 +185,18 @@ export function MeshBridge(props: { channelId: string }) {
       setBusy(false);
       setNoticeOpen(false);
     }
+  };
+
+  /** Trusted servers join directly; everything else goes through the notice. */
+  const requestJoin = () => {
+    if (trusted()) void confirmJoin();
+    else void openNotice();
+  };
+
+  const toggleTrust = (value: boolean) => {
+    const id = mesh()?.server_id;
+    if (id) rememberTrusted(id, value);
+    setTrusted(value);
   };
 
   const leave = async () => {
@@ -205,7 +255,7 @@ export function MeshBridge(props: { channelId: string }) {
               when={connected()}
               fallback={
                 <>
-                  <Button variant="tonal" isDisabled={busy()} onPress={() => setNoticeOpen(true)}>
+                  <Button variant="tonal" isDisabled={busy()} onPress={requestJoin}>
                     {busy() ? "连接中…" : "加入组网"}
                   </Button>
                   <Show when={noticeOpen()}>
@@ -213,14 +263,28 @@ export function MeshBridge(props: { channelId: string }) {
                       <div style={{ "font-weight": 700, "margin-bottom": "4px" }}>
                         <Symbol size={14}>warning</Symbol> {mesh()!.notice?.title ?? "加入组网前请确认"}
                       </div>
+                      <Show when={ports()?.ssh}>
+                        <div style={{ "font-weight": 700, margin: "4px 0" }}>
+                          ⚠ 检测到你的电脑正在监听 22 端口（SSH）——组网内成员可能尝试连接它
+                        </div>
+                      </Show>
+                      <Show when={ports()?.rdp}>
+                        <div style={{ "font-weight": 700, margin: "4px 0" }}>
+                          ⚠ 检测到你的电脑正在监听 3389 端口（远程桌面）——组网内成员可能尝试连接它
+                        </div>
+                      </Show>
                       <For each={mesh()!.notice?.body ?? []}>{(line) => <div>{line}</div>}</For>
-                      <div style={{ display: "flex", gap: "8px", "margin-top": "8px" }}>
+                      <div style={{ display: "flex", gap: "8px", "margin-top": "8px", "flex-wrap": "wrap", "align-items": "center" }}>
                         <Button variant="filled" isDisabled={busy()} onPress={confirmJoin}>
                           我已了解风险，加入组网
                         </Button>
                         <Button variant="text" onPress={() => setNoticeOpen(false)}>
                           取消
                         </Button>
+                        <label style={{ display: "inline-flex", "align-items": "center", gap: "4px", "margin-left": "auto", cursor: "pointer" }}>
+                          <input type="checkbox" checked={trusted()} onChange={(e) => toggleTrust(e.currentTarget.checked)} />
+                          信任此服务器，以后不再提示
+                        </label>
                       </div>
                     </Warn>
                   </Show>

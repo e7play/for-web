@@ -7,6 +7,8 @@ import { useClient } from "@revolt/client";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 import { styled } from "styled-system/jsx";
 
+// Inline-block with the exact line-height of the row text so the pill sits on the baseline
+// instead of hanging below it.
 const Tag = styled("span", {
   base: {
     display: "inline-flex",
@@ -16,8 +18,11 @@ const Tag = styled("span", {
     padding: "0 5px",
     borderRadius: "999px",
     fontSize: "10px",
-    lineHeight: "16px",
-    verticalAlign: "middle",
+    lineHeight: "14px",
+    height: "14px",
+    verticalAlign: "text-bottom",
+    position: "relative",
+    top: "-1px",
     color: "var(--md-sys-color-on-secondary-container)",
     background: "var(--md-sys-color-secondary-container)",
     whiteSpace: "nowrap",
