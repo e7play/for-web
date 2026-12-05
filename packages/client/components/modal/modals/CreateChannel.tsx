@@ -165,12 +165,12 @@ export function CreateChannelModal(
               <MenuItem value="intl">海外</MenuItem>
             </FloatingSelect>
             <FloatingSelect
-              label={nodes().length ? "中继节点" : "中继节点（暂无可用）"}
+              label={nodes().length ? "中继节点" : "中继节点（该区域/后端暂无上线节点）"}
               value={nodeId() ?? ""}
               onChange={(e) => setNodeId(e.currentTarget.value ?? undefined)}
             >
               <Show when={!nodes().length}>
-                <MenuItem value="">无可用节点</MenuItem>
+                <MenuItem value="">此组合暂无节点（换区域或后端）</MenuItem>
               </Show>
               <For each={nodes()}>
                 {(n) => (
@@ -184,6 +184,11 @@ export function CreateChannelModal(
             <Show when={provider() === "headscale"}>
               <p style={{ color: "var(--md-sys-color-error)", "font-size": "13px" }}>
                 Headscale / Tailscale 控制面尚未部署（P2），现在启用会失败。
+              </p>
+            </Show>
+            <Show when={mesh() && !nodes().length}>
+              <p style={{ color: "var(--md-sys-color-on-surface-variant)", "font-size": "13px" }}>
+                「{provider() === "easytier" ? "EasyTier" : "Headscale"} · {region() === "cn" ? "国内" : "海外"}」组合下还没有上线的节点。管理员可用 /node add 添加，或换到 EasyTier · 国内。
               </p>
             </Show>
           </Show>
