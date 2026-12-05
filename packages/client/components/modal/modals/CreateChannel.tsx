@@ -34,13 +34,14 @@ export function CreateChannelModal(
         | { id: string; name: string; type: string; region: string; community: boolean; health: string };
       // defensive: accept a single object or an array
       const list = Array.isArray(raw) ? raw : [raw];
-      console.info("[e7] nodes fetched:", JSON.stringify(list));
       const usable = list.map((n) => ({ ...n, kind: n.type })).filter((n) => n.region === region() && n.kind === provider());
-      console.info("[e7] nodes after filter:", JSON.stringify(usable));
       setNodes(usable);
+      // the select iterates this list; one placeholder row when the combination has no nodes
+      setNodeDisplay(usable.length ? usable : [{ id: "", name: "", kind: "", region: "", community: false, health: "" }]);
       if (usable.length) setNodeId(nodeId() && usable.some((n) => n.id === nodeId()) ? nodeId() : usable[0].id);
     } catch {
       setNodes([]);
+      setNodeDisplay([{ id: "", name: "", kind: "", region: "", community: false, health: "" }]);
     }
   }
 

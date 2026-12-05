@@ -55,8 +55,8 @@ export function MeshSettings() {
       setRuntimes([]);
     }
     try {
-      const list = (await (client().api as unknown as Http).get("/e7/nodes")) as NodeRow[];
-      setNodes(list);
+      const list = (await (client().api as unknown as Http).get("/e7/nodes")) as (NodeRow & { type: string })[];
+      setNodes(list.map((n) => ({ ...n, kind: n.type })));
     } catch {
       setNodes([]);
     }
