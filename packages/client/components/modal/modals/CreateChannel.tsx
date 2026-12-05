@@ -168,18 +168,14 @@ export function CreateChannelModal(
               <MenuItem value="intl">海外</MenuItem>
             </FloatingSelect>
             <FloatingSelect
-              label={nodes().length ? "中继节点" : "中继节点（该区域/后端暂无上线节点）"}
+              label={nodeDisplay().length && nodeDisplay()[0].id ? "中继节点" : "中继节点（该区域/后端暂无上线节点）"}
               value={nodeId() ?? ""}
-              onChange={(e) => setNodeId(e.currentTarget.value ?? undefined)}
+              onChange={(e) => setNodeId(e.currentTarget.value === "" ? undefined : e.currentTarget.value)}
             >
-              <Show when={!nodes().length}>
-                <MenuItem value="">此组合暂无节点（换区域或后端）</MenuItem>
-              </Show>
-              <For each={nodes()}>
+              <For each={nodeDisplay()}>
                 {(n) => (
                   <MenuItem value={n.id}>
-                    {n.name} · {n.health}
-                    {n.community ? "（社区）" : "（官方）"}
+                    {n.id ? n.name + " · " + n.health + (n.community ? "（社区）" : "（官方）") : "此组合暂无节点（换区域或后端）"}
                   </MenuItem>
                 )}
               </For>
