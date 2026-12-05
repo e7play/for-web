@@ -1,13 +1,14 @@
 /**
  * e7: 组网 settings page — sidecar status, logs, runtime registry.
  */
-import { Show, createSignal, onCleanup, onMount } from "solid-js";
+import { For, Show, createSignal, onCleanup, onMount } from "solid-js";
 import { useClient } from "@revolt/client";
 import { Button, Column, Symbol } from "@revolt/ui";
 import { styled } from "styled-system/jsx";
 
 type Http = { get: (path: string) => Promise<unknown> };
 type RuntimeEntry = { name: string; platform: string; version: string; kind: string };
+type NodeRow = { id: string; name: string; kind: string; region: string; community: boolean; health: string };
 type SidecarLog = {
   state: string;
   version?: string;
@@ -40,6 +41,9 @@ export function MeshSettings() {
   const client = useClient();
   const [status, setStatus] = createSignal<SidecarLog>();
   const [runtimes, setRuntimes] = createSignal<RuntimeEntry[]>();
+  const [nodes, setNodes] = createSignal<NodeRow[]>();
+  const [ensureResult, setEnsureResult] = createSignal<string>();
+  const [ensuring, setEnsuring] = createSignal(false);
   let timer: number | undefined;
 
   async function refresh() {
@@ -49,6 +53,21 @@ export function MeshSettings() {
       setRuntimes(list);
     } catch {
       setRuntimes([]);
+    }
+    try {
+      const list = (await (client().api as unknown as Http).get("/e7/nodes")) as NodeRow[];
+      setNodes(list);
+    } catch {
+      setNodes([]);
+    }
+  }
+  async function ensure() {
+    setEnsuring(true);
+    try {
+      const r = await nativeRooms()!.ensure();
+      setEnsureResult(r.ok ? "运行时就绪：EasyTier " + r.version + "（" + r.core + "）" : "失败：" + r.error);
+    } finally {
+      setEnsuring(false);
     }
   }
   onMount(() => {
@@ -91,6 +110,19 @@ export function MeshSettings() {
         <Log>{status()?.log?.join("\n") ?? "（暂无日志）"}</Log>
       </Show>
 
+      <Show when={nativeRooms()}>
+        <Heading>
+          <Symbol size={20}>build</Symbol>
+          安装 / 检查运行时
+        </Heading>
+        <Button variant="tonal" disabled={ensuring()} onPress={ensure}>
+          {ensuring() ? "正在下载/校验…" : "下载并校验运行时"}
+        </Button>
+        <Show when={ensureResult()}>
+          <p>{ensureResult()}</p>
+        </Show>
+      </Show>
+
       <Heading>
         <Symbol size={20}>cloud_download</Symbol>
         运行时（服务器登记）
@@ -101,6 +133,20 @@ export function MeshSettings() {
             .map((r) => r.name + " · " + r.platform + " · v" + r.version + " · " + r.kind)
             .join("　｜　") || "服务器还没有登记运行时"}
         </p>
+      </Show>
+      <Heading>
+        <Symbol size={20}>router</Symbol>
+        中继节点
+      </Heading>
+      <Show when={nodes()?.length} fallback={<p>还没有上线的节点。</p>}>
+        <For each={nodes()}>
+          {(n) => (
+            <p>
+              {n.name} · {n.kind} · {n.region} · {n.health}
+              {n.community ? "（社区）" : "（官方）"}
+            </p>
+          )}
+        </For>
       </Show>
       <p style={{ color: "var(--md-sys-color-on-surface-variant)", "font-size": "13px" }}>
         桌面端进入组网频道时会自动下载并校验（sha256）对应平台的运行时；Linux

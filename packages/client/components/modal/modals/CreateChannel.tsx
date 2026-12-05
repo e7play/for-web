@@ -1,4 +1,4 @@
-import { Show, createSignal } from "solid-js";
+import { For, Show, createSignal } from "solid-js";
 import { createFormControl, createFormGroup } from "solid-forms";
 
 import { useClient } from "@revolt/client";
@@ -22,7 +22,20 @@ export function CreateChannelModal(
   const { showError } = useModals();
   const client = useClient();
   const [mesh, setMesh] = createSignal(false);
+  const [provider, setProvider] = createSignal<"easytier" | "headscale">("easytier");
   const [region, setRegion] = createSignal("cn");
+  const [nodeId, setNodeId] = createSignal<string>();
+  const [nodes, setNodes] = createSignal<{ id: string; name: string; kind: string; region: string; community: boolean; health: string }[]>([]);
+  async function loadNodes() {
+    try {
+      const list = (await (client().api as unknown as { get: (p: string) => Promise<unknown> }).get("/e7/nodes")) as {
+        id: string; name: string; kind: string; region: string; community: boolean; health: string;
+      }[];
+      setNodes(list.filter((n) => n.region === region() && n.kind === provider()));
+    } catch {
+      setNodes([]);
+    }
+  }
 
   const group = createFormGroup({
     name: createFormControl("", { required: true }),
@@ -40,7 +53,7 @@ export function CreateChannelModal(
         try {
           await (client().api as unknown as { put: (p: string, b: unknown) => Promise<unknown> }).put(
             "/channels/" + channel.id + "/mesh",
-            { region: region() },
+            { provider: provider(), region: region(), node_id: nodeId() },
           );
         } catch (meshError) {
           showError(meshError);
@@ -118,19 +131,55 @@ export function CreateChannelModal(
           <Checkbox2
             name="mesh"
             checked={mesh()}
-            onChange={(event) => setMesh(event.currentTarget.checked)}
+            onChange={(event) => {
+              setMesh(event.currentTarget.checked);
+              if (event.currentTarget.checked) void loadNodes();
+            }}
           >
             组网房间（进入此频道的成员自动连接组网）
           </Checkbox2>
           <Show when={mesh()}>
             <FloatingSelect
+              label="组网后端"
+              value={provider()}
+              onChange={(e) => {
+                setProvider(e.currentTarget.value as "easytier" | "headscale");
+                void loadNodes();
+              }}
+            >
+              <MenuItem value="easytier">EasyTier（推荐，自建中继）</MenuItem>
+              <MenuItem value="headscale">Headscale / Tailscale（P2，控制面未部署）</MenuItem>
+            </FloatingSelect>
+            <FloatingSelect
               label="节点区域"
               value={region()}
-              onChange={(e) => setRegion(e.currentTarget.value ?? "cn")}
+              onChange={(e) => {
+                setRegion(e.currentTarget.value ?? "cn");
+                void loadNodes();
+              }}
             >
               <MenuItem value="cn">国内</MenuItem>
               <MenuItem value="intl">海外</MenuItem>
             </FloatingSelect>
+            <FloatingSelect
+              label="中继节点"
+              value={nodeId() ?? nodes().find((n) => n.region === region())?.id ?? ""}
+              onChange={(e) => setNodeId(e.currentTarget.value ?? undefined)}
+            >
+              <For each={nodes()}>
+                {(n) => (
+                  <MenuItem value={n.id}>
+                    {n.name} · {n.health}
+                    {n.community ? "（社区）" : "（官方）"}
+                  </MenuItem>
+                )}
+              </For>
+            </FloatingSelect>
+            <Show when={provider() === "headscale"}>
+              <p style={{ color: "var(--md-sys-color-error)", "font-size": "13px" }}>
+                Headscale / Tailscale 控制面尚未部署（P2），现在启用会失败。
+              </p>
+            </Show>
           </Show>
         </Column>
       </form>
