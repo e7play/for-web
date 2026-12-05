@@ -109,19 +109,6 @@ export const HomeSidebar = (props: Props) => {
             </ButtonTitle>
           </MenuButton>
 
-          <MenuButton
-            href="/rooms"
-            size="normal"
-            icon={<Symbol>sports_esports</Symbol>}
-            attention={
-              Instance.relPath(location.pathname).startsWith("/rooms")
-                ? "selected"
-                : "normal"
-            }
-          >
-            <ButtonTitle>房间</ButtonTitle>
-          </MenuButton>
-
           <div style={{ height: "5px" }} />
 
           <Switch

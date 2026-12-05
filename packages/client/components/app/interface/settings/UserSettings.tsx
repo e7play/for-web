@@ -28,6 +28,7 @@ import { EditProfile } from "./user/profile";
 import { Sessions } from "./user/Sessions";
 import { EditSubscription } from "./user/subscriptions";
 import { VoiceSettings } from "./user/voice/VoiceSettings";
+import { MeshSettings } from "../../../../src/interface/settings/mesh/MeshSettings";
 
 const Config: SettingsConfiguration<{ server: Server }> = {
   /**
@@ -87,6 +88,8 @@ const Config: SettingsConfiguration<{ server: Server }> = {
         return <VoiceSettings />;
       case "notifications":
         return <Notifications isDesktop={!!window.native} />;
+      case "mesh":
+        return <MeshSettings />;
       default:
         return null;
     }

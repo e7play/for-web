@@ -1,4 +1,7 @@
+import { Show, createSignal } from "solid-js";
 import { createFormControl, createFormGroup } from "solid-forms";
+
+import { useClient } from "@revolt/client";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 
@@ -17,6 +20,9 @@ export function CreateChannelModal(
   const { t } = useLingui();
   const navigate = useNavigate();
   const { showError } = useModals();
+  const client = useClient();
+  const [mesh, setMesh] = createSignal(false);
+  const [region, setRegion] = createSignal("cn");
 
   const group = createFormGroup({
     name: createFormControl("", { required: true }),
@@ -29,6 +35,17 @@ export function CreateChannelModal(
         type: group.controls.type.value as "Text" | "Voice",
         name: group.controls.name.value,
       });
+      // e7: enable networking when the checkbox was set
+      if (mesh()) {
+        try {
+          await (client().api as unknown as { put: (p: string, b: unknown) => Promise<unknown> }).put(
+            "/channels/" + channel.id + "/mesh",
+            { region: region() },
+          );
+        } catch (meshError) {
+          showError(meshError);
+        }
+      }
 
       //Reorder categories
       const newChId = channel.id,
@@ -96,6 +113,29 @@ export function CreateChannelModal(
               <Trans>Voice Channel</Trans>
             </Radio2.Option>
           </Form2.Radio>
+
+          {/* e7: mesh channel */}
+          <label style={{ display: "flex", "align-items": "center", gap: "8px", "font-size": "14px" }}>
+            <input
+              type="checkbox"
+              checked={mesh()}
+              onChange={(e) => setMesh(e.currentTarget.checked)}
+            />
+            组网房间（进入此频道的成员自动连接组网）
+          </label>
+          <Show when={mesh()}>
+            <label style={{ display: "flex", "align-items": "center", gap: "8px", "font-size": "14px" }}>
+              节点区域
+              <select
+                value={region()}
+                onChange={(e) => setRegion(e.currentTarget.value)}
+                style={{ padding: "4px 8px", "border-radius": "6px", background: "var(--md-sys-color-surface-container-high)", color: "inherit" }}
+              >
+                <option value="cn">国内</option>
+                <option value="intl">海外</option>
+              </select>
+            </label>
+          </Show>
         </Column>
       </form>
     </Dialog>
