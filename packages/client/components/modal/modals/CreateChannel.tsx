@@ -26,6 +26,7 @@ export function CreateChannelModal(
   const [region, setRegion] = createSignal("cn");
   const [nodeId, setNodeId] = createSignal<string>();
   const [nodes, setNodes] = createSignal<{ id: string; name: string; kind: string; region: string; community: boolean; health: string }[]>([]);
+  const [nodeDisplay, setNodeDisplay] = createSignal<{ id: string; name: string; kind: string; region: string; community: boolean; health: string }[]>([]);
   async function loadNodes() {
     try {
       const raw = (await (client().api as unknown as { get: (p: string) => Promise<unknown> }).get("/e7/nodes")) as
