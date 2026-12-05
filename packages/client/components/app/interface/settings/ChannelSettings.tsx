@@ -107,14 +107,14 @@ const Config: SettingsConfiguration<Channel> = {
           title: <TextWithEmoji content={channel.name} />,
           entries: [
             {
-              id: "mesh",
-              icon: <Symbol size={20}>lan</Symbol>,
-              title: <>组网</>,
-            },
-            {
               id: "overview",
               icon: <Symbol size={20}>info</Symbol>,
               title: <Trans>Overview</Trans>,
+            },
+            {
+              id: "mesh",
+              icon: <Symbol size={20}>lan</Symbol>,
+              title: <>组网</>,
             },
             {
               hidden:
