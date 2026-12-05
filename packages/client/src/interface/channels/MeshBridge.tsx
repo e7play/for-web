@@ -1,9 +1,8 @@
 /**
- * e7: channel mesh bridge. When a server text channel has networking enabled,
- * the desktop sidecar joins on entry and leaves on exit. Browsers only see the
- * status strip; channels without mesh show an enable button.
+ * e7: channel mesh bridge. Mesh channels never connect automatically: the bar
+ * shows the server's safety notice and joins only after an explicit click.
  */
-import { Show, createSignal, onCleanup, onMount } from "solid-js";
+import { For, Show, createSignal, onCleanup, onMount } from "solid-js";
 import { useClient } from "@revolt/client";
 import { Button, Symbol } from "@revolt/ui";
 import { styled } from "styled-system/jsx";
@@ -16,8 +15,10 @@ type Http = {
 type MeshInfo = {
   status: string;
   region: string;
+  provider: string;
   node: { name: string; health: string };
   my_ip?: string;
+  notice?: { title: string; body: string[] };
 };
 
 type Sidecar =
@@ -42,6 +43,7 @@ const Bar = styled("div", {
     background: "var(--md-sys-color-surface-container)",
     borderBottom: "1px solid var(--md-sys-color-outline-variant)",
     flexShrink: 0,
+    flexWrap: "wrap",
   },
 });
 const Dot = styled("span", {
@@ -61,16 +63,31 @@ const Dot = styled("span", {
     },
   },
 });
+const Warn = styled("div", {
+  base: {
+    margin: "6px 0",
+    padding: "10px 12px",
+    borderRadius: "10px",
+    fontSize: "12px",
+    lineHeight: 1.5,
+    background: "var(--md-sys-color-error-container)",
+    color: "var(--md-sys-color-on-error-container)",
+    flexBasis: "100%",
+  },
+});
 
 const stateLabel = (st: string) =>
   ({ idle: "未连接", preparing: "准备中", connecting: "连接中", online: "在线", offline: "已断开", error: "错误" })[st] ?? st;
+
+const labelFor = (region: string) => (region === "cn" ? "国内" : region === "intl" ? "海外" : region);
 
 export function MeshBridge(props: { channelId: string }) {
   const client = useClient();
   const api = () => client().api as unknown as Http;
   const [mesh, setMesh] = createSignal<MeshInfo>();
   const [st, setSt] = createSignal<Sidecar>();
-  const [enabling, setEnabling] = createSignal(false);
+  const [busy, setBusy] = createSignal(false);
+  const [noticeOpen, setNoticeOpen] = createSignal(false);
   let heartbeat: number | undefined;
 
   const sendHeartbeat = (state: string, ip?: string) =>
@@ -89,29 +106,25 @@ export function MeshBridge(props: { channelId: string }) {
       void sendHeartbeat(label, sc.virtualIp);
     });
     try {
-      const bundle = (await api().get("/channels/" + props.channelId + "/mesh/bundle")) as {
+      const bundle = (await api().get("/channels/" + props.channelId + "/mesh/bundle?confirm=true")) as {
         easytier?: { ipv4?: string };
       };
       await nativeRooms()!.join(bundle);
+      heartbeat = window.setInterval(() => {
+        const sc = st();
+        if (!sc) return;
+        const label =
+          sc.state === "online" ? "online" : sc.state === "connecting" || sc.state === "preparing" ? "connecting" : "offline";
+        void sendHeartbeat(label, sc.virtualIp);
+      }, 30000);
     } catch (error) {
-      setSt({ state: "error", detail: String(error).slice(0, 160) });
+      setSt({ state: "error", detail: String(error).slice(0, 200) });
     }
   };
 
   onMount(async () => {
     try {
-      const info = (await api().get("/channels/" + props.channelId + "/mesh")) as MeshInfo;
-      setMesh(info);
-      if (info?.status === "active" && nativeRooms()) {
-        await startSidecar();
-        heartbeat = window.setInterval(() => {
-          const sc = st();
-          if (!sc) return;
-          const label =
-            sc.state === "online" ? "online" : sc.state === "connecting" || sc.state === "preparing" ? "connecting" : "offline";
-          void sendHeartbeat(label, sc.virtualIp);
-        }, 30000);
-      }
+      setMesh((await api().get("/channels/" + props.channelId + "/mesh")) as MeshInfo);
     } catch {
       // no permission or channel gone
     }
@@ -125,25 +138,45 @@ export function MeshBridge(props: { channelId: string }) {
     }
   });
 
-  const enable = async () => {
-    setEnabling(true);
+  /** The explicit confirmation: only this function requests a join bundle. */
+  const confirmJoin = async () => {
+    setBusy(true);
     try {
-      const info = (await api().put("/channels/" + props.channelId + "/mesh", { provider: "easytier", region: mesh()?.region ?? "cn" })) as MeshInfo;
-      setMesh(info);
-      if (nativeRooms()) await startSidecar();
-    } catch (error) {
-      setSt({ state: "error", detail: String(error).slice(0, 160) });
+      await startSidecar();
     } finally {
-      setEnabling(false);
+      setBusy(false);
+      setNoticeOpen(false);
     }
   };
 
+  const leave = async () => {
+    if (heartbeat) window.clearInterval(heartbeat);
+    await nativeRooms()?.leave();
+    setSt({ state: "idle" });
+    void sendHeartbeat("offline");
+  };
+
+  const enable = async () => {
+    setBusy(true);
+    try {
+      setMesh((await api().put("/channels/" + props.channelId + "/mesh", { provider: "easytier", region: "cn" })) as MeshInfo);
+    } catch (error) {
+      setSt({ state: "error", detail: String(error).slice(0, 200) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const connected = () => {
+    const s = st()?.state;
+    return s === "online" || s === "connecting" || s === "preparing";
+  };
   const dotState = () =>
     st()?.state === "online"
       ? "online"
       : st()?.state === "connecting" || st()?.state === "preparing"
         ? "connecting"
-        : st()?.state === "error" || st()?.state === "offline"
+        : st()?.state === "error"
           ? "offline"
           : "idle";
 
@@ -155,29 +188,61 @@ export function MeshBridge(props: { channelId: string }) {
           when={mesh()!.status === "active"}
           fallback={
             <>
-              <span>组网未开启</span>
-              <Button variant="tonal" isDisabled={enabling()} onPress={enable}>
-                {enabling() ? "开启中…" : "开启组网"}
-              </Button>
+              <span>组网频道（未开启）</span>
+              <Show when={nativeRooms()}>
+                <Button variant="text" isDisabled={busy()} onPress={enable}>
+                  开启组网
+                </Button>
+              </Show>
             </>
           }
         >
           <span>
-            组网 · {mesh()!.region} · {mesh()!.node.name}
+            组网频道 · {labelFor(mesh()!.region)} · {mesh()!.node.name}
           </span>
           <Show when={nativeRooms()}>
-            <Dot state={dotState() as "online" | "connecting" | "offline" | "idle"} />
-            <span>
-              {stateLabel(st()?.state ?? "idle")}
-              <Show when={st()?.virtualIp}>{" · " + st()!.virtualIp}</Show>
-              <Show when={!st()?.virtualIp && mesh()?.my_ip}>{" · " + mesh()!.my_ip}</Show>
-            </span>
-            <Show when={st()?.detail}>
-              <span style={{ color: "var(--md-sys-color-error)" }}>{st()!.detail}</span>
+            <Show
+              when={connected()}
+              fallback={
+                <>
+                  <Button variant="tonal" isDisabled={busy()} onPress={() => setNoticeOpen(true)}>
+                    {busy() ? "连接中…" : "加入组网"}
+                  </Button>
+                  <Show when={noticeOpen()}>
+                    <Warn>
+                      <div style={{ "font-weight": 700, "margin-bottom": "4px" }}>
+                        <Symbol size={14}>warning</Symbol> {mesh()!.notice?.title ?? "加入组网前请确认"}
+                      </div>
+                      <For each={mesh()!.notice?.body ?? []}>{(line) => <div>{line}</div>}</For>
+                      <div style={{ display: "flex", gap: "8px", "margin-top": "8px" }}>
+                        <Button variant="filled" isDisabled={busy()} onPress={confirmJoin}>
+                          我已了解风险，加入组网
+                        </Button>
+                        <Button variant="text" onPress={() => setNoticeOpen(false)}>
+                          取消
+                        </Button>
+                      </div>
+                    </Warn>
+                  </Show>
+                </>
+              }
+            >
+              <Dot state={dotState() as "online" | "connecting" | "offline" | "idle"} />
+              <span>
+                {stateLabel(st()?.state ?? "idle")}
+                <Show when={st()?.virtualIp}>{" · " + st()!.virtualIp}</Show>
+                <Show when={!st()?.virtualIp && mesh()?.my_ip}>{" · " + mesh()!.my_ip}</Show>
+              </span>
+              <Show when={st()?.detail}>
+                <span style={{ color: "var(--md-sys-color-error)" }}>{st()!.detail}</span>
+              </Show>
+              <Button variant="text" onPress={leave}>
+                断开
+              </Button>
             </Show>
           </Show>
           <Show when={!nativeRooms()}>
-            <span>浏览器无法直接组网，请使用桌面端</span>
+            <span>· 浏览器无法组网，请使用桌面端</span>
           </Show>
         </Show>
       </Bar>

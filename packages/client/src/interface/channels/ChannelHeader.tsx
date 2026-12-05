@@ -8,6 +8,7 @@ import { styled } from "styled-system/jsx";
 import { useClient } from "@revolt/client";
 import { getChannelIcon, useDevice } from "@revolt/common";
 import { TextWithEmoji } from "@revolt/markdown";
+import { MeshBadge } from "./MeshBadge";
 import { useModals } from "@revolt/modal";
 import { useVoice } from "@revolt/rtc";
 import { useState } from "@revolt/state";
@@ -89,6 +90,9 @@ export function ChannelHeader(props: Props) {
             }
           >
             <TextWithEmoji content={props.channel.name!} />
+            <Show when={props.channel.type === "TextChannel"}>
+              <MeshBadge channelId={props.channel.id} />
+            </Show>
           </NonBreakingText>
           <Show when={layout() !== "phone" && props.channel.description}>
             <Divider />

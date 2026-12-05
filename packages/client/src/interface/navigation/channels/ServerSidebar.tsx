@@ -15,6 +15,7 @@ import { styled } from "styled-system/jsx";
 
 import { getChannelIcon, useDevice } from "@revolt/common";
 import { KeybindAction, createKeybind } from "@revolt/keybinds";
+import { MeshBadge } from "../../channels/MeshBadge";
 import { TextWithEmoji } from "@revolt/markdown";
 import { useModals } from "@revolt/modal";
 import { useNavigate } from "@revolt/routing";
@@ -653,6 +654,7 @@ function Entry(
       >
         <OverflowingText>
           <TextWithEmoji content={props.channel.name!} />
+          <MeshBadge channelId={props.channel.id} />
         </OverflowingText>
       </MenuButton>
 
