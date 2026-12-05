@@ -47,6 +47,7 @@ declare global {
         join(bundle: unknown): Promise<unknown>;
         leave(): Promise<unknown>;
         status(): Promise<unknown>;
+        ensure(): Promise<{ ok: boolean; version?: string; core?: string; error?: string }>;
         onStatus(callback: (status: unknown) => void): void;
       };
     };

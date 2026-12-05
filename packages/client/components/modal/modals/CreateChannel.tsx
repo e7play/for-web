@@ -29,9 +29,10 @@ export function CreateChannelModal(
   async function loadNodes() {
     try {
       const list = (await (client().api as unknown as { get: (p: string) => Promise<unknown> }).get("/e7/nodes")) as {
-        id: string; name: string; kind: string; region: string; community: boolean; health: string;
+        id: string; name: string; type: string; region: string; community: boolean; health: string;
       }[];
-      setNodes(list.filter((n) => n.region === region() && n.kind === provider()));
+      // API serialises the backend as "type" (serde rename)
+      setNodes(list.map((n) => ({ ...n, kind: n.type })).filter((n) => n.region === region() && n.kind === provider()));
     } catch {
       setNodes([]);
     }

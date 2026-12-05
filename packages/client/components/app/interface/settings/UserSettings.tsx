@@ -279,6 +279,11 @@ const Config: SettingsConfiguration<{ server: Server }> = {
               icon: <Symbol size={20}>notifications</Symbol>,
               title: <Trans>Notifications</Trans>,
             },
+            {
+              id: "mesh",
+              icon: <Symbol size={20}>lan</Symbol>,
+              title: <Trans>Networking</Trans>,
+            },
             // {
             //   id: "keybinds",
             //   icon: <Symbol size={20}>keyboard</Symbol>,

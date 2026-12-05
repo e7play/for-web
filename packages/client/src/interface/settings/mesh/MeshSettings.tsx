@@ -115,7 +115,7 @@ export function MeshSettings() {
           <Symbol size={20}>build</Symbol>
           安装 / 检查运行时
         </Heading>
-        <Button variant="tonal" disabled={ensuring()} onPress={ensure}>
+        <Button variant="tonal" isDisabled={ensuring()} onPress={ensure}>
           {ensuring() ? "正在下载/校验…" : "下载并校验运行时"}
         </Button>
         <Show when={ensureResult()}>
