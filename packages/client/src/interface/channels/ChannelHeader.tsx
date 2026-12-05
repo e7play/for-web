@@ -9,6 +9,7 @@ import { useClient } from "@revolt/client";
 import { getChannelIcon, useDevice } from "@revolt/common";
 import { TextWithEmoji } from "@revolt/markdown";
 import { MeshBadge } from "./MeshBadge";
+import { MeshHeaderButton } from "./MeshBridge";
 import { useModals } from "@revolt/modal";
 import { useVoice } from "@revolt/rtc";
 import { useState } from "@revolt/state";
@@ -177,6 +178,10 @@ export function ChannelHeader(props: Props) {
         >
           <Symbol>settings</Symbol>
         </IconButton>
+      </Show>
+
+      <Show when={props.channel.type === "TextChannel"}>
+        <MeshHeaderButton channelId={props.channel.id} />
       </Show>
 
       <Show when={props.channel.type === "Group"}>

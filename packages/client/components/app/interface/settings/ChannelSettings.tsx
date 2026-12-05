@@ -9,6 +9,7 @@ import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 import { SettingsConfiguration } from ".";
 import ChannelOverview from "./channel/Overview";
+import { ChannelMeshSettings } from "./channel/Mesh";
 import { ChannelPermissionsEditor } from "./channel/permissions/ChannelPermissionsEditor";
 import { ChannelPermissionsOverview } from "./channel/permissions/ChannelPermissionsOverview";
 import { ViewWebhook } from "./channel/webhooks/ViewWebhook";
@@ -70,6 +71,8 @@ const Config: SettingsConfiguration<Channel> = {
     }
 
     switch (id) {
+      case "mesh":
+        return <ChannelMeshSettings channel={channel} />;
       case "overview":
         return <ChannelOverview channel={channel} />;
       case "permissions":
@@ -103,6 +106,11 @@ const Config: SettingsConfiguration<Channel> = {
         {
           title: <TextWithEmoji content={channel.name} />,
           entries: [
+            {
+              id: "mesh",
+              icon: <Symbol size={20}>lan</Symbol>,
+              title: <>组网</>,
+            },
             {
               id: "overview",
               icon: <Symbol size={20}>info</Symbol>,

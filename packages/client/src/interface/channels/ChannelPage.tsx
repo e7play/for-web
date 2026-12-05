@@ -9,7 +9,6 @@ import { Navigate, useParams } from "@revolt/routing";
 
 import { ViewAsBanner } from "../navigation/channels/ViewAsBanner";
 import { AgeGate } from "./AgeGate";
-import { MeshBridge } from "./MeshBridge";
 import { TextChannel } from "./text/TextChannel";
 
 /**
@@ -73,12 +72,7 @@ export const ChannelPage: Component = () => {
             contentType="channel"
           >
             <Stack>
-              <Show when={channel()!.type === "TextChannel" && "server" in channel()}>
-                <MeshBridge channelId={channel()!.id} />
-              </Show>
-              <Stack>
-                <TextChannel channel={channel()} />
-              </Stack>
+              <TextChannel channel={channel()} />
             </Stack>
           </AgeGate>
         </Match>

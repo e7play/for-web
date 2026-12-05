@@ -35,6 +35,11 @@ export type Modals =
       invite: PublicBot;
     }
   | {
+      // e7: mesh channel dialog (join / leave / trust)
+      type: "mesh";
+      channelId: string;
+    }
+  | {
       type: "add_friend";
       client: Client;
     }
