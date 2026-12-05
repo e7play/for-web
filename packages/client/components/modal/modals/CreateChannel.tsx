@@ -32,7 +32,9 @@ export function CreateChannelModal(
         id: string; name: string; type: string; region: string; community: boolean; health: string;
       }[];
       // API serialises the backend as "type" (serde rename)
-      setNodes(list.map((n) => ({ ...n, kind: n.type })).filter((n) => n.region === region() && n.kind === provider()));
+      const usable = list.map((n) => ({ ...n, kind: n.type })).filter((n) => n.region === region() && n.kind === provider());
+      setNodes(usable);
+      if (usable.length) setNodeId(nodeId() && usable.some((n) => n.id === nodeId()) ? nodeId() : usable[0].id);
     } catch {
       setNodes([]);
     }
@@ -163,10 +165,13 @@ export function CreateChannelModal(
               <MenuItem value="intl">海外</MenuItem>
             </FloatingSelect>
             <FloatingSelect
-              label="中继节点"
-              value={nodeId() ?? nodes().find((n) => n.region === region())?.id ?? ""}
+              label={nodes().length ? "中继节点" : "中继节点（暂无可用）"}
+              value={nodeId() ?? ""}
               onChange={(e) => setNodeId(e.currentTarget.value ?? undefined)}
             >
+              <Show when={!nodes().length}>
+                <MenuItem value="">无可用节点</MenuItem>
+              </Show>
               <For each={nodes()}>
                 {(n) => (
                   <MenuItem value={n.id}>
