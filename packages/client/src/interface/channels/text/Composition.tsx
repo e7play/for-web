@@ -60,21 +60,28 @@ const CommandHintBar = styled("div", {
 /**
  * e7: slash commands (interaction framework, see crates/services/e7).
  */
-/** Commands per bot id, fetched once per session. */
+/** Commands per bot id; refreshed at most every 10 minutes (admin status can change at runtime). */
+const SLASH_COMMANDS_TTL = 10 * 60 * 1000;
 const [slashCommandCache, setSlashCommandCache] = createSignal<
-  Record<string, SlashCommand[]>
+  Record<string, { commands: SlashCommand[]; at: number }>
 >({});
 
 async function fetchSlashCommands(cli: ReturnType<typeof useClient>, botId: string) {
   const cached = slashCommandCache()[botId];
-  if (cached) return;
+  if (cached && Date.now() - cached.at < SLASH_COMMANDS_TTL) return;
   try {
     const commands = (await cli().api.get(
       `/bots/${botId}/commands` as never,
     )) as SlashCommand[];
-    setSlashCommandCache((all) => ({ ...all, [botId]: commands ?? [] }));
+    setSlashCommandCache((all) => ({
+      ...all,
+      [botId]: { commands: commands ?? [], at: Date.now() },
+    }));
   } catch {
-    setSlashCommandCache((all) => ({ ...all, [botId]: [] }));
+    setSlashCommandCache((all) => ({
+      ...all,
+      [botId]: { commands: [], at: Date.now() },
+    }));
   }
 }
 
@@ -438,7 +445,7 @@ NaN
     const bot = dmBot();
     return {
       ...searchSpace(),
-      commands: bot ? slashCommandCache()[bot.id] ?? [] : [],
+      commands: bot ? slashCommandCache()[bot.id]?.commands ?? [] : [],
     };
   });
 
@@ -448,7 +455,7 @@ NaN
     const text = draft()?.content ?? "";
     const match = /^\/([^\s/]+)(?:\s|$)/.exec(text);
     if (!bot || !match) return undefined;
-    return (slashCommandCache()[bot.id] ?? []).find(
+    return (slashCommandCache()[bot.id]?.commands ?? []).find(
       (command) => command.name === match[1],
     );
   });
@@ -461,7 +468,7 @@ NaN
   async function sendSlashCommand(text: string) {
     const bot = dmBot();
     if (!bot) return false;
-    const commands = slashCommandCache()[bot.id] ?? [];
+    const commands = slashCommandCache()[bot.id]?.commands ?? [];
     let payload;
     try {
       payload = parseSlashCommand(text, commands);
