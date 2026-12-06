@@ -1,21 +1,25 @@
 import { Show } from "solid-js";
 
-import { Trans } from "@lingui/solid/macro";
+import { Trans, useLingui } from "@lingui/solid/macro";
 import { Server } from "@stoat/lib";
 import { css } from "styled-system/css";
 
-import { useClient, useClientLifecycle } from "@revolt/client";
+import { useClient } from "@revolt/client";
 import { useInstance } from "@revolt/instance";
 import { useUser } from "@revolt/markdown/users";
 import { useModals } from "@revolt/modal";
 import { fetchLatestChangelog } from "@revolt/modal/modals/Changelog";
-import { ColouredText, Column, Symbol, Text } from "@revolt/ui";
+import { Column, Symbol, Text } from "@revolt/ui";
 
 import pkg from "../../../../../../package.json";
 
+import { useE7Config } from "../../../../src/interface/E7Config";
+
 import { SettingsConfiguration } from ".";
+import { MeshSettings } from "../../../../src/interface/settings/mesh/MeshSettings";
 import { AccountCard, BackCard, UpdateCard } from "./user/_AccountCard";
 import Accessibility from "./user/Accessibility";
+import { AgplAttribution, LogoutCard } from "./user/_FooterCards";
 import { MyAccount } from "./user/Account";
 import AdvancedSettings from "./user/Advanced";
 import { AppearanceMenu } from "./user/appearance";
@@ -28,7 +32,6 @@ import { EditProfile } from "./user/profile";
 import { Sessions } from "./user/Sessions";
 import { EditSubscription } from "./user/subscriptions";
 import { VoiceSettings } from "./user/voice/VoiceSettings";
-import { MeshSettings } from "../../../../src/interface/settings/mesh/MeshSettings";
 
 const Config: SettingsConfiguration<{ server: Server }> = {
   /**
@@ -102,9 +105,13 @@ const Config: SettingsConfiguration<{ server: Server }> = {
    * @returns List
    */
   list(_, onClose) {
-    const { pop, openModal } = useModals();
-    const { logout } = useClientLifecycle();
+    const { openModal } = useModals();
     const { limits, config } = useInstance();
+    const { t } = useLingui();
+    // instance brand + configurable links (GET /e7/config; defaults meanwhile)
+    const { brandName, link, operatorName } = useE7Config();
+    const donate = () => link("donate");
+    const source = () => link("source");
 
     return {
       context: null!,
@@ -117,79 +124,86 @@ const Config: SettingsConfiguration<{ server: Server }> = {
         </Column>
       ),
       append: (
-        <Column gap="none">
-          <Text class="label">
-            <span class={css({ userSelect: "none", fontWeight: "bold" })}>
-              <Trans>Version:</Trans>
-            </span>{" "}
-            <span class={css({ userSelect: "all" })}>{pkg.version}</span>
-          </Text>
-          <Show when={window.native}>
+        <>
+          {/* below the sections, above Log Out: AGPL attribution for the instance */}
+          <Column gap="s">
+            <AgplAttribution />
+            <LogoutCard />
+          </Column>
+          <Column gap="none">
             <Text class="label">
-              Stoat for Desktop {window.native.versions.desktop()}
+              <span class={css({ userSelect: "none", fontWeight: "bold" })}>
+                <Trans>Version:</Trans>
+              </span>{" "}
+              <span class={css({ userSelect: "all" })}>{pkg.version}</span>
             </Text>
-            <Text class="label">
-              <span
-                class={css({
-                  fontSize: "0.8em",
-                  lineHeight: "0.8em",
-                  opacity: "0.5",
-                })}
-              >
-                {window.native.versions.electron()},{" "}
-                {window.native.versions.node()},{" "}
-                {window.native.versions.chrome()}
-              </span>
-            </Text>
-          </Show>
-          <Show when={config.features.legal_links}>
-            {(links) => (
+            <Show when={window.native}>
+              <Text class="label">
+                Stoat for Desktop {window.native.versions.desktop()}
+              </Text>
               <Text class="label">
                 <span
                   class={css({
-                    display: "flex",
-                    flexWrap: "wrap",
-                    gap: "0.5em",
+                    fontSize: "0.8em",
+                    lineHeight: "0.8em",
                     opacity: "0.5",
-                    "& a": {
-                      color: "inherit",
-                      textDecoration: "none",
-                      "&:hover": { textDecoration: "underline" },
-                    },
                   })}
                 >
-                  <Show when={links().terms_of_service}>
-                    <a
-                      href={links().terms_of_service}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <Trans>Terms</Trans>
-                    </a>
-                  </Show>
-                  <Show when={links().privacy_policy}>
-                    <a
-                      href={links().privacy_policy}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <Trans>Privacy</Trans>
-                    </a>
-                  </Show>
-                  <Show when={links().guidelines}>
-                    <a
-                      href={links().guidelines}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <Trans>Guidelines</Trans>
-                    </a>
-                  </Show>
+                  {window.native.versions.electron()},{" "}
+                  {window.native.versions.node()},{" "}
+                  {window.native.versions.chrome()}
                 </span>
               </Text>
-            )}
-          </Show>
-        </Column>
+            </Show>
+            <Show when={config.features.legal_links}>
+              {(links) => (
+                <Text class="label">
+                  <span
+                    class={css({
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: "0.5em",
+                      opacity: "0.5",
+                      "& a": {
+                        color: "inherit",
+                        textDecoration: "none",
+                        "&:hover": { textDecoration: "underline" },
+                      },
+                    })}
+                  >
+                    <Show when={links().terms_of_service}>
+                      <a
+                        href={links().terms_of_service}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <Trans>Terms</Trans>
+                      </a>
+                    </Show>
+                    <Show when={links().privacy_policy}>
+                      <a
+                        href={links().privacy_policy}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <Trans>Privacy</Trans>
+                      </a>
+                    </Show>
+                    <Show when={links().guidelines}>
+                      <a
+                        href={links().guidelines}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <Trans>Guidelines</Trans>
+                      </a>
+                    </Show>
+                  </span>
+                </Text>
+              )}
+            </Show>
+          </Column>
+        </>
       ),
       entries: [
         {
@@ -214,7 +228,8 @@ const Config: SettingsConfiguration<{ server: Server }> = {
           ],
         },
         {
-          title: "Stoat",
+          // the instance's platform name (default "E7 Play")
+          title: brandName(),
           entries: [
             {
               id: "bots",
@@ -224,7 +239,7 @@ const Config: SettingsConfiguration<{ server: Server }> = {
             {
               id: "feedback",
               icon: <Symbol size={20}>rate_review</Symbol>,
-              title: <Trans>Feedback</Trans>,
+              title: t`Give feedback to ${operatorName()}`,
             },
           ],
         },
@@ -323,8 +338,10 @@ const Config: SettingsConfiguration<{ server: Server }> = {
               icon: <Symbol size={20}>campaign</Symbol>,
               title: <Trans>What's New</Trans>,
             },
+            // this instance's source (AGPL); upstream would be the wrong place here
             {
-              href: "https://github.com/stoatchat",
+              hidden: !source(),
+              href: source(),
               icon: <Symbol size={20}>memory</Symbol>,
               title: <Trans>Source Code</Trans>,
             },
@@ -333,27 +350,12 @@ const Config: SettingsConfiguration<{ server: Server }> = {
               icon: <Symbol size={20}>science</Symbol>,
               title: <Trans>Advanced</Trans>,
             },
+            // donation page of the instance operator; no row without a link
             {
-              href: "https://ko-fi.com/stoatchat",
+              hidden: !donate(),
+              href: donate(),
               icon: <Symbol size={20}>coffee</Symbol>,
-              title: <Trans>Donate</Trans>,
-            },
-            {
-              id: "logout",
-              icon: (
-                <Symbol size={20} color="var(--md-sys-color-error)">
-                  logout
-                </Symbol>
-              ),
-              title: (
-                <ColouredText colour="var(--md-sys-color-error)">
-                  <Trans>Log Out</Trans>
-                </ColouredText>
-              ),
-              onClick() {
-                pop();
-                logout();
-              },
+              title: t`Donate to ${operatorName()}`,
             },
           ],
         },

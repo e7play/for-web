@@ -1,8 +1,8 @@
 import { Match, Show, Switch } from "solid-js";
 
-import { Trans } from "@lingui/solid/macro";
+import { Trans, useLingui } from "@lingui/solid/macro";
 import { PublicChannelInvite } from "@stoat/lib";
-import { css, cva } from "styled-system/css";
+import { cva } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
 import { IS_DEV, useClient } from "@revolt/client";
@@ -16,11 +16,11 @@ import {
   Header,
   main,
   Symbol,
+  typography,
 } from "@revolt/ui";
 
-import Wordmark from "../../public/assets/web/wordmark.svg?component-solid";
-
 import { HeaderIcon } from "./common/CommonHeader";
+import { useE7Config } from "./E7Config";
 
 /**
  * Base layout of the home page (i.e. the header/background)
@@ -68,6 +68,23 @@ const Buttons = styled("div", {
 });
 
 /**
+ * The instance's platform name where the upstream wordmark used to be.
+ * Comes from the instance config (default "E7 Play").
+ */
+const BrandWordmark = styled("h1", {
+  base: {
+    ...typography.raw({ class: "display", size: "medium" }),
+
+    margin: "0",
+    fontWeight: 600,
+    letterSpacing: "-0.01em",
+    userSelect: "none",
+
+    color: "var(--md-sys-color-on-surface)",
+  },
+});
+
+/**
  * Make sure the columns are separated
  */
 const SeparatedColumn = styled(Column, {
@@ -85,15 +102,20 @@ const SeparatedColumn = styled(Column, {
  * Home page
  */
 export function HomePage() {
+  const { t } = useLingui();
   const { openModal } = useModals();
   const navigate = useNavigate();
   const client = useClient();
   const instance = useInstance();
+  const { brandName, link, operatorName } = useE7Config();
 
   // check if we're stoat.chat; if so, check if the user is in the Lounge
   const showLoungeButton = instance.isStoat;
   const isInLounge =
     client()!.servers.get("01F7ZSBSFHQ8TA81725KQCSDDP") !== undefined;
+
+  // donation page of the instance operator; hidden when the instance has none
+  const donate = () => link("donate");
 
   return (
     <Base>
@@ -107,12 +129,7 @@ export function HomePage() {
       </Header>
       <div use:scrollable={{ class: content() }}>
         <Column>
-          <Wordmark
-            class={css({
-              width: "160px",
-              fill: "var(--md-sys-color-on-surface)",
-            })}
-          />
+          <BrandWordmark data-e7-brand>{brandName()}</BrandWordmark>
         </Column>
         <Buttons>
           <SeparatedColumn>
@@ -170,16 +187,20 @@ export function HomePage() {
                 </CategoryButton>
               </Match>
             </Switch>
-            <CategoryButton
-              variant="tertiary"
-              onClick={() => window.open("https://ko-fi.com/stoatchat")}
-              description={
-                <Trans>Support the project by donating - thank you!</Trans>
-              }
-              icon={<Symbol fill>payments</Symbol>}
-            >
-              <Trans>Donate to Stoat</Trans>
-            </CategoryButton>
+            <Show when={donate()}>
+              {(url) => (
+                <CategoryButton
+                  variant="tertiary"
+                  onClick={() => window.open(url(), "_blank", "noopener")}
+                  description={
+                    <Trans>Support the project by donating - thank you!</Trans>
+                  }
+                  icon={<Symbol fill>payments</Symbol>}
+                >
+                  {t`Donate to ${operatorName()}`}
+                </CategoryButton>
+              )}
+            </Show>
           </SeparatedColumn>
           <SeparatedColumn>
             <Show when={instance.isStoat}>
@@ -214,7 +235,7 @@ export function HomePage() {
                 </Symbol>
               }
             >
-              <Trans>Give feedback on Stoat</Trans>
+              {t`Give feedback to ${operatorName()}`}
             </CategoryButton>
             <CategoryButton
               onClick={() => openModal({ type: "settings", config: "user" })}
