@@ -11,6 +11,8 @@ import { Checkbox, Column, Dialog, DialogProps, FloatingSelect, Form2, MenuItem,
 import { useModals } from "..";
 import { Modals } from "../types";
 
+import { headscaleLabel, headscaleNotice } from "../../../src/interface/channels/MeshBridge";
+
 /**
  * Modal to create a new server channel
  */
@@ -147,51 +149,55 @@ export function CreateChannelModal(
               if (event.currentTarget.checked) void loadNodes();
             }}
           >
-            组网房间（进入此频道的成员自动连接组网）
+            <Trans>Mesh channel (members connect to the network when they enter this channel)</Trans>
           </Checkbox>
           <Show when={mesh()}>
             <FloatingSelect
-              label="组网后端"
+              label={t`Mesh provider`}
               value={providerControl.value}
               onChange={(e) => {
                 providerControl.setValue(e.currentTarget.value as "easytier" | "headscale");
                 void loadNodes();
               }}
             >
-              <MenuItem value="easytier">EasyTier（推荐，自建中继）</MenuItem>
-              <MenuItem value="headscale">Headscale / Tailscale（P2，控制面未部署）</MenuItem>
+              <MenuItem value="easytier">EasyTier</MenuItem>
+              <MenuItem value="headscale">{headscaleLabel()}</MenuItem>
             </FloatingSelect>
             <FloatingSelect
-              label="节点区域"
+              label={t`Node region`}
               value={regionControl.value}
               onChange={(e) => {
                 regionControl.setValue(e.currentTarget.value ?? "cn");
                 void loadNodes();
               }}
             >
-              <MenuItem value="cn">国内</MenuItem>
-              <MenuItem value="intl">海外</MenuItem>
+              <MenuItem value="cn">
+                <Trans>China</Trans>
+              </MenuItem>
+              <MenuItem value="intl">
+                <Trans>Overseas</Trans>
+              </MenuItem>
             </FloatingSelect>
 
-            <p style={{ "font-size": "13px", color: "var(--md-sys-color-on-surface-variant)", margin: "4px 0 0" }}>中继节点</p>
+            <p style={{ "font-size": "13px", color: "var(--md-sys-color-on-surface-variant)", margin: "4px 0 0" }}>{t`Relay node`}</p>
             <Show
               when={nodes().length}
-              fallback={<p style={{ "font-size": "13px", color: "var(--md-sys-color-error)" }}>此组合暂无上线节点</p>}
+              fallback={<p style={{ "font-size": "13px", color: "var(--md-sys-color-error)" }}>{t`No node is online for this combination`}</p>}
             >
               <Form2.Radio control={nodeControl}>
                 <For each={nodes()}>
                   {(n) => (
                     <Radio2.Option value={n.id}>
                       {n.name} · {n.health}
-                      {n.community ? "（社区）" : "（官方）"}
+                      {n.community ? " · " + t`Community` : " · " + t`Official`}
                     </Radio2.Option>
                   )}
                 </For>
               </Form2.Radio>
             </Show>
             <Show when={providerControl.value === "headscale"}>
-              <p style={{ color: "var(--md-sys-color-error)", "font-size": "13px" }}>
-                Headscale / Tailscale 控制面尚未部署（P2），现在启用会失败。
+              <p style={{ color: "var(--md-sys-color-on-surface-variant)", "font-size": "13px", margin: "4px 0 0" }}>
+                {headscaleNotice()}
               </p>
             </Show>
           </Show>

@@ -1,4 +1,4 @@
-import { createMemo, Match, Show, Switch } from "solid-js";
+import { createEffect, createMemo, For, Match, on, onCleanup, Show, Switch } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 import { VirtualContainer } from "@minht11/solid-virtual-container";
@@ -22,6 +22,9 @@ import {
   Username,
   UserStatus,
 } from "@revolt/ui";
+
+import { CopyIpButton } from "../CopyIpButton";
+import { ensureMeshInfo, loadMeshInfo, meshFor, stateLabel, type Http, type MeshMemberView } from "../MeshBridge";
 
 interface Props {
   /**
@@ -175,8 +178,20 @@ export function ServerMemberSidebar(props: Props) {
     () => elements().filter((ele) => ele.t === 1 && ele.isOnline).length,
   );
 
+  // e7: make sure this channel's mesh info is known (one request, shared with the list badge) so
+  // the member block below can decide whether to render; ordinary channels render nothing extra.
+  createEffect(
+    on(
+      () => props.channel.id,
+      (id) => void ensureMeshInfo(id, client().api as unknown as Http),
+    ),
+  );
+
   return (
     <Container>
+      <Show when={meshFor(props.channel.id)?.status === "active"}>
+        <MeshMembersSection channel={props.channel} />
+      </Show>
       <Show when={!props.isLargeServer}>
         <MemberTitle bottomMargin="yes">
           <Row align>
@@ -258,6 +273,115 @@ export function GroupMemberSidebar(props: Props) {
         </VirtualContainer>
       </Deferred>
     </Container>
+  );
+}
+
+/**
+ * e7: mesh member state as shown in the sidebar (same wording as the mesh dialog).
+ * "joined" = the member fetched their join bundle but has not reported a connection yet.
+ */
+type Translator = ReturnType<typeof useLingui>["t"];
+const memberStateLabel = (t: Translator, state: string) =>
+  state === "online"
+    ? stateLabel("online")
+    : state === "connecting" || state === "joined"
+      ? stateLabel("connecting")
+      : t`Offline`;
+
+/**
+ * e7: members of the current channel's mesh network — who is on it and at which virtual IP.
+ * Rendered only for active mesh channels; the list is refreshed every 30 s while mounted.
+ */
+function MeshMembersSection(props: { channel: Channel }) {
+  const client = useClient();
+  const { t } = useLingui();
+  const api = () => client().api as unknown as Http;
+  const members = () => meshFor(props.channel.id)?.members ?? [];
+
+  const user = (userId: string) =>
+    userInformation(
+      client().users.get(userId),
+      props.channel.serverId
+        ? client().serverMembers.get(props.channel.serverId + userId)
+        : undefined,
+    );
+  // Offline members have no live address: greyed out, nothing to copy.
+  const online = (m: MeshMemberView) => m.state !== "offline";
+
+  // Load now and refresh every 30 s while mounted; re-runs (old timer stopped) when the
+  // reused sidebar moves to another channel.
+  createEffect(
+    on(
+      () => props.channel.id,
+      (id) => {
+        const http = api();
+        void loadMeshInfo(id, http);
+        const timer = window.setInterval(() => void loadMeshInfo(id, http), 30000);
+        onCleanup(() => window.clearInterval(timer));
+      },
+    ),
+  );
+
+  return (
+    <div data-e7-mesh-members style={{ "padding-bottom": "4px" }}>
+      <CategoryTitle>
+        <Symbol size={14}>lan</Symbol>
+        <span>{t`Mesh members`}</span>
+        <span>
+          {" – "}
+          {members().length}
+        </span>
+      </CategoryTitle>
+      <For each={members()}>
+        {(m) => (
+          <div
+            data-e7-mesh-member={m.user_id}
+            data-state={m.state}
+            style={{ opacity: online(m) ? 1 : 0.55 }}
+          >
+            <MenuButton
+              size="normal"
+              attention={online(m) ? "active" : "muted"}
+              icon={<Avatar src={user(m.user_id).avatar} size={32} />}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  "align-items": "center",
+                  gap: "6px",
+                  width: "100%",
+                  "min-width": 0,
+                }}
+              >
+                <OverflowingText style={{ flex: "1 1 auto", "min-width": 0 }}>
+                  <Username
+                    username={user(m.user_id).username}
+                    colour={user(m.user_id).colour!}
+                  />
+                </OverflowingText>
+                <span
+                  style={{
+                    color: "var(--md-sys-color-on-surface-variant)",
+                    "font-size": "12px",
+                    "white-space": "nowrap",
+                  }}
+                >
+                  {memberStateLabel(t, m.state)}
+                </span>
+                <Show when={online(m)}>
+                  <span data-e7-mesh-ip style={{ "font-size": "12px", "white-space": "nowrap" }}>
+                    {m.virtual_ip || "—"}
+                  </span>
+                </Show>
+                <Show when={online(m) && m.virtual_ip}>
+                  <CopyIpButton ip={m.virtual_ip!} />
+                </Show>
+              </div>
+            </MenuButton>
+          </div>
+        )}
+      </For>
+    </div>
   );
 }
 

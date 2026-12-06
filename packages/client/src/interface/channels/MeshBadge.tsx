@@ -1,11 +1,17 @@
 /**
  * e7: tiny marker for mesh (组网) channels in the channel list and header.
- * Looks up the channel's mesh status once; renders nothing for ordinary channels.
+ * Reads the shared per-channel info from MeshBridge (so it updates as soon as
+ * the header / settings re-load that channel); loads it once for channels not
+ * seen yet and renders nothing for ordinary channels.
  */
-import { Show, createSignal, onMount } from "solid-js";
+import { Show, createEffect, on } from "solid-js";
+
+import { useLingui } from "@lingui/solid/macro";
 import { useClient } from "@revolt/client";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 import { styled } from "styled-system/jsx";
+
+import { ensureMeshInfo, meshFor, type Http } from "./MeshBridge";
 
 // Inline-block with the exact line-height of the row text so the pill sits on the baseline
 // instead of hanging below it.
@@ -27,30 +33,21 @@ const Tag = styled("span", {
   },
 });
 
-// Cache per channel so the list does not refetch on every render.
-const known = new Map<string, boolean>();
-
 export function MeshBadge(props: { channelId: string }) {
   const client = useClient();
-  const [on, setOn] = createSignal(known.get(props.channelId) ?? false);
-  onMount(async () => {
-    if (known.has(props.channelId)) return;
-    try {
-      const info = (await (client().api as unknown as { get: (p: string) => Promise<unknown> }).get(
-        "/channels/" + props.channelId + "/mesh",
-      )) as { status?: string };
-      const active = info?.status === "active";
-      known.set(props.channelId, active);
-      setOn(active);
-    } catch {
-      known.set(props.channelId, false);
-    }
-  });
+  const { t } = useLingui();
+  // Follow channelId: the list may reuse a badge for another channel.
+  createEffect(
+    on(() => props.channelId, (id) =>
+      void ensureMeshInfo(id, client().api as unknown as Http),
+    ),
+  );
+
   return (
-    <Show when={on()}>
+    <Show when={meshFor(props.channelId)?.status === "active"}>
       <Tag>
         <Symbol size={11}>lan</Symbol>
-        组网
+        {t`Mesh`}
       </Tag>
     </Show>
   );

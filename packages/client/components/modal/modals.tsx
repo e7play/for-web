@@ -1,4 +1,6 @@
 import { mergeProps, splitProps } from "solid-js";
+
+import { useLingui } from "@lingui/solid/macro";
 import { Dialog } from "@revolt/ui";
 
 import { IS_DEV } from "@revolt/client";
@@ -89,6 +91,7 @@ export function RenderModal(props: ActiveModal & { onClose: () => void }) {
     );
   }
 
+  const { t } = useLingui();
   const [modal2Props] = splitProps(props, ["show", "onClose"]);
   const modalProps = mergeProps(props.props, modal2Props);
 
@@ -99,7 +102,7 @@ export function RenderModal(props: ActiveModal & { onClose: () => void }) {
       return <AddFriendModal {...modalProps} />;
     case "mesh":
       return (
-        <Dialog show={modalProps.show} onClose={modalProps.onClose} title="组网">
+        <Dialog show={modalProps.show} onClose={modalProps.onClose} title={t`Mesh network`}>
           <MeshDialog {...modalProps} />
         </Dialog>
       );

@@ -4,7 +4,11 @@
 import { For, Show, createSignal, onCleanup, onMount } from "solid-js";
 import { useClient } from "@revolt/client";
 import { Button, Column, Symbol } from "@revolt/ui";
+import { useLingui } from "@lingui/solid/macro";
 import { styled } from "styled-system/jsx";
+
+import { CopyIpButton } from "../../channels/CopyIpButton";
+import { stateLabel } from "../../channels/MeshBridge";
 
 type Http = { get: (path: string) => Promise<unknown> };
 type RuntimeEntry = { name: string; platform: string; version: string; kind: string };
@@ -39,6 +43,7 @@ const nativeRooms = () => window.native?.rooms;
 
 export function MeshSettings() {
   const client = useClient();
+  const { t } = useLingui();
   const [status, setStatus] = createSignal<SidecarLog>();
   const [runtimes, setRuntimes] = createSignal<RuntimeEntry[]>();
   const [nodes, setNodes] = createSignal<NodeRow[]>();
@@ -64,8 +69,13 @@ export function MeshSettings() {
   async function ensure() {
     setEnsuring(true);
     try {
-      const r = await nativeRooms()!.ensure();
-      setEnsureResult(r.ok ? "运行时就绪：EasyTier " + r.version + "（" + r.core + "）" : "失败：" + r.error);
+      // EasyTier sidecar → { ok, version, core }; Tailscale → { ok, version, cli }
+      const r = (await nativeRooms()!.ensure()) as { ok: boolean; version?: string; core?: string; cli?: string; error?: string };
+      setEnsureResult(
+        r.ok
+          ? t`Runtime ready: ${r.cli ?? "EasyTier"} ${r.version}` + (r.core ? ` (${r.core})` : "")
+          : t`Failed: ${r.error}`,
+      );
     } finally {
       setEnsuring(false);
     }
@@ -82,41 +92,46 @@ export function MeshSettings() {
     <Column gap="lg">
       <Heading>
         <Symbol size={20}>lan</Symbol>
-        组网状态
+        {t`Mesh network status`}
       </Heading>
       <Show
         when={nativeRooms()}
         fallback={
           <p style={{ color: "var(--md-sys-color-on-surface-variant)" }}>
-            当前在浏览器里运行。组网需要桌面端：进入开启了组网的频道时会自动连接。
+            {t`You are running in a browser. Mesh networks require the desktop app: trusted mesh channels connect automatically when you enter them; for other channels, join from the channel header.`}
           </p>
         }
       >
-        <p>
-          状态：{status()?.state ?? "未知"}
-          <Show when={status()?.version}> · EasyTier {status()!.version}</Show>
-          <Show when={status()?.virtualIp}> · IP {status()!.virtualIp}</Show>
+        <p style={{ display: "flex", "align-items": "center", gap: "6px", "flex-wrap": "wrap" }}>
+          <span>
+            {t`Status: ${status() ? stateLabel(status()!.state) : t`Unknown`}`}
+            <Show when={status()?.version}>{" · "}EasyTier {status()!.version}</Show>
+            <Show when={status()?.virtualIp}>{" · IP "}{status()!.virtualIp}</Show>
+          </span>
+          <Show when={status()?.virtualIp}>
+            <CopyIpButton ip={status()!.virtualIp!} />
+          </Show>
         </p>
         <Show when={status()?.detail}>
           <p style={{ color: "var(--md-sys-color-error)" }}>{status()!.detail}</p>
         </Show>
         <Button variant="tonal" onPress={refresh}>
-          刷新状态
+          {t`Refresh status`}
         </Button>
         <Heading>
           <Symbol size={20}>terminal</Symbol>
-          sidecar 日志
+          {t`Sidecar log`}
         </Heading>
-        <Log>{status()?.log?.join("\n") ?? "（暂无日志）"}</Log>
+        <Log>{status()?.log?.join("\n") ?? t`(no log yet)`}</Log>
       </Show>
 
       <Show when={nativeRooms()}>
         <Heading>
           <Symbol size={20}>build</Symbol>
-          安装 / 检查运行时
+          {t`Install / check runtime`}
         </Heading>
         <Button variant="tonal" isDisabled={ensuring()} onPress={ensure}>
-          {ensuring() ? "正在下载/校验…" : "下载并校验运行时"}
+          {ensuring() ? t`Downloading / verifying…` : t`Download and verify runtime`}
         </Button>
         <Show when={ensureResult()}>
           <p>{ensureResult()}</p>
@@ -125,32 +140,31 @@ export function MeshSettings() {
 
       <Heading>
         <Symbol size={20}>cloud_download</Symbol>
-        运行时（服务器登记）
+        {t`Runtimes (registered by the server)`}
       </Heading>
-      <Show when={runtimes()} fallback={<p>加载中…</p>}>
+      <Show when={runtimes()} fallback={<p>{t`Loading…`}</p>}>
         <p>
           {runtimes()!
             .map((r) => r.name + " · " + r.platform + " · v" + r.version + " · " + r.kind)
-            .join("　｜　") || "服务器还没有登记运行时"}
+            .join("　｜　") || t`The server has not registered any runtime yet`}
         </p>
       </Show>
       <Heading>
         <Symbol size={20}>router</Symbol>
-        中继节点
+        {t`Relay nodes`}
       </Heading>
-      <Show when={nodes()?.length} fallback={<p>还没有上线的节点。</p>}>
+      <Show when={nodes()?.length} fallback={<p>{t`No node is online yet.`}</p>}>
         <For each={nodes()}>
           {(n) => (
             <p>
               {n.name} · {n.kind} · {n.region} · {n.health}
-              {n.community ? "（社区）" : "（官方）"}
+              {n.community ? " · " + t`Community` : " · " + t`Official`}
             </p>
           )}
         </For>
       </Show>
       <p style={{ color: "var(--md-sys-color-on-surface-variant)", "font-size": "13px" }}>
-        桌面端进入组网频道时会自动下载并校验（sha256）对应平台的运行时；Linux
-        首次使用需要确认一次提权（setcap）。
+        {t`The desktop app downloads the required runtime automatically when you enter a mesh channel; the first time, you will be asked to confirm a permission.`}
       </p>
     </Column>
   );

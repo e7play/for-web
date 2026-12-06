@@ -1,19 +1,43 @@
 /**
- * e7: mesh channel control. The mesh session is GLOBAL (module-level signals):
- * once joined it survives channel switches; only an explicit disconnect (or
- * quitting the app) tears it down. Joining another mesh channel warns that the
- * current session will be disconnected. sessionChannel tracks ownership so
- * other channels never mistake the session as theirs.
+ * e7: mesh channel control.
+ *
+ * Three kinds of state live here:
+ * - Mesh INFO is per channel (the `meshMap` below, read through `meshFor`).
+ *   ChannelHeader is reused rather than remounted when the user switches
+ *   channels, so the header button, the list badge and the dialog all re-load
+ *   whenever their `channelId` changes and only ever render the entry that
+ *   belongs to that channel — another channel's state can never leak in.
+ * - The mesh SESSION is GLOBAL (module-level signals): once joined it survives
+ *   channel switches; only an explicit disconnect (or quitting the app) tears
+ *   it down. `sessionChannel` tracks ownership so other channels never mistake
+ *   the session as theirs.
+ * - TRUST is per channel (localStorage). Entering a trusted mesh channel in the
+ *   desktop app joins its network automatically. Nothing is ever dropped
+ *   silently though: if another channel's network is active at that moment the
+ *   dialog opens with a "switching disconnects the current network" warning and
+ *   the user confirms the switch there.
  */
-import { For, Show, createSignal, onMount } from "solid-js";
+import { For, Show, createEffect, createSignal, on, onCleanup, onMount } from "solid-js";
+// Standalone macro: lets the module-level label helpers translate too (resolved against the active locale).
+import { t } from "@lingui/core/macro";
 import { useClient } from "@revolt/client";
 import { Button, Checkbox, IconButton, Symbol } from "@revolt/ui";
 import { useModals } from "@revolt/modal";
 import { styled } from "styled-system/jsx";
 
-type Http = {
+import { CopyIpButton } from "./CopyIpButton";
+
+export type Http = {
   get: (path: string) => Promise<unknown>;
   put: (path: string, body: unknown) => Promise<unknown>;
+};
+
+/** One member of the channel's network as the backend reports it (state: joined | connecting | online | offline). */
+export type MeshMemberView = {
+  user_id: string;
+  state: string;
+  virtual_ip?: string;
+  peer_info?: string;
 };
 
 type MeshInfo = {
@@ -22,6 +46,7 @@ type MeshInfo = {
   region: string;
   provider: string;
   node: { name: string; health: string };
+  members?: MeshMemberView[];
   my_ip?: string;
   notice?: { title: string; body: string[] };
 };
@@ -34,6 +59,8 @@ type Sidecar =
       version?: string;
       detail?: string;
       virtualIp?: string;
+      /** peers reported by the sidecar (forwarded to the heartbeat as-is) */
+      peers?: unknown;
     }
   | undefined;
 
@@ -54,9 +81,21 @@ const Row = styled("div", {
   base: { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" },
 });
 
-const stateLabel = (st: string) =>
-  ({ idle: "未连接", preparing: "准备中", connecting: "连接中", online: "在线", offline: "已断开", error: "错误" })[st] ?? st;
-const labelFor = (region: string) => (region === "cn" ? "国内" : region === "intl" ? "海外" : region);
+export const stateLabel = (st: string) =>
+  ({ idle: t`Not connected`, preparing: t`Preparing`, connecting: t`Connecting`, online: t`Online`, offline: t`Disconnected`, error: t`Error` })[st] ?? st;
+const labelFor = (region: string) => (region === "cn" ? t`China` : region === "intl" ? t`Overseas` : region);
+/** Provider id → what the user knows it as. */
+export const providerLabel = (provider?: string) =>
+  provider === "headscale" ? "Tailscale" : provider === "easytier" || !provider ? "EasyTier" : provider;
+
+/** Label of the Tailscale option in the provider pickers (self-hosted Headscale control server). */
+export const headscaleLabel = () => t`Tailscale (self-hosted Headscale control server)`;
+/**
+ * Shown when Tailscale is picked: what it needs and what it changes on the user's machine.
+ * Kept in one place so the wording can be tweaked here.
+ */
+export const headscaleNotice = () =>
+  t`Tailscale must be installed on your computer. Joining switches Tailscale to this site's control server, which affects your existing Tailscale networks. LAN broadcast discovery is not supported, so connect to other members by their IP in games.`;
 
 const errorText = (error: unknown) => {
   if (typeof error === "string") {
@@ -71,7 +110,9 @@ const errorText = (error: unknown) => {
   return String(e.error ?? e.type ?? error).slice(0, 200);
 };
 
-const TRUST_KEY = "e7:mesh:trustedServers";
+// ---- per-channel trust ------------------------------------------------------
+// Trusted channels join automatically on entry (desktop app only).
+const TRUST_KEY = "e7:mesh:trustedChannels";
 function readTrusted(): string[] {
   try {
     return JSON.parse(localStorage.getItem(TRUST_KEY) ?? "[]") as string[];
@@ -79,34 +120,68 @@ function readTrusted(): string[] {
     return [];
   }
 }
-export function isTrusted(serverId?: string): boolean {
-  return !!serverId && readTrusted().includes(serverId);
+const [trustVersion, setTrustVersion] = createSignal(0); // lets reactive readers re-read the list
+export function isTrusted(channelId?: string): boolean {
+  trustVersion();
+  return !!channelId && readTrusted().includes(channelId);
 }
-export function setServerTrusted(serverId: string, value: boolean) {
-  const list = readTrusted().filter((id) => id !== serverId);
-  if (value) list.push(serverId);
+export function setChannelTrusted(channelId: string, value: boolean) {
+  const list = readTrusted().filter((id) => id !== channelId);
+  if (value) list.push(channelId);
   localStorage.setItem(TRUST_KEY, JSON.stringify(list));
+  setTrustVersion((v) => v + 1);
 }
 
-// Global session signals: shared by every channel header button + dialog.
-const [mesh, setMesh] = createSignal<MeshInfo>();
+// ---- per-channel mesh info --------------------------------------------------
+// One entry per channel id, replaced immutably so every reader re-renders.
+// An entry without `info` means "loaded: not a mesh channel / no access".
+type MeshEntry = { info?: MeshInfo };
+const [meshMap, setMeshMap] = createSignal<ReadonlyMap<string, MeshEntry>>(new Map());
+const inflight = new Map<string, Promise<MeshEntry>>();
+
+/** Mesh info already loaded for this channel; undefined = not loaded (yet) or not a mesh channel. */
+export const meshFor = (channelId?: string): MeshInfo | undefined => {
+  const entry = channelId ? meshMap().get(channelId) : undefined;
+  return entry?.info;
+};
+const isMeshChannel = (channelId: string) => meshFor(channelId)?.status === "active";
+
+/** Fetch (or re-fetch) a channel's mesh info. Concurrent callers share one request. */
+export function loadMeshInfo(channelId: string, api: Http): Promise<MeshEntry> {
+  const pending = inflight.get(channelId);
+  if (pending) return pending;
+  const request = (async () => {
+    let entry: MeshEntry;
+    try {
+      entry = { info: (await api.get("/channels/" + channelId + "/mesh")) as MeshInfo };
+    } catch {
+      entry = {}; // not a mesh channel, no permission, or channel gone
+    }
+    inflight.delete(channelId);
+    setMeshMap((prev) => new Map(prev).set(channelId, entry));
+    return entry;
+  })();
+  inflight.set(channelId, request);
+  return request;
+}
+
+/** Load only if this channel has not been seen yet (channel-list badges); header and dialog revalidate. */
+export function ensureMeshInfo(channelId: string, api: Http): Promise<MeshEntry> {
+  const known = meshMap().get(channelId);
+  return known ? Promise.resolve(known) : loadMeshInfo(channelId, api);
+}
+
+// ---- global mesh session ----------------------------------------------------
 const [st, setSt] = createSignal<Sidecar>();
 const [sessionChannel, setSessionChannel] = createSignal<string>();
-const [trusted, setTrusted] = createSignal(false);
+const [joining, setJoining] = createSignal<string>(); // channel with a join in flight
 let heartbeat: number | undefined;
-let activeChannelId: string | undefined;
-
-export async function loadMeshInfo(channelId: string, api: Http) {
-  // clear first: never show the previous channel's state on this channel
-  setMesh(undefined);
-  try {
-    const info = (await api.get("/channels/" + channelId + "/mesh")) as MeshInfo;
-    setMesh(info);
-    setTrusted(isTrusted(info.server_id));
-  } catch {
-    setMesh(undefined);
-  }
-}
+let sessionApi: Http | undefined; // api of the running session, for heartbeats triggered by sidecar events
+let lastBeat = ""; // "<state>|<ip>" last reported, so a status burst does not spam the backend
+let listening = false;
+let joinQueue: Promise<unknown> = Promise.resolve();
+let enteredChannel: string | undefined; // the channel the header is showing right now
+let promptedFor: string | undefined; // "<channel>:<session>" already asked about during this visit
 
 const connected = (sc: Sidecar) => sc?.state === "online" || sc?.state === "connecting" || sc?.state === "preparing";
 const sessionFor = (channelId?: string) => (sessionChannel() === channelId ? st() : undefined);
@@ -119,78 +194,146 @@ const sessionElsewhere = (channelId: string) => {
   return !!id && id !== channelId && connected(st());
 };
 
-export async function joinMesh(channelId: string, api: Http) {
-  if (!nativeRooms()) return;
-  if (activeChannelId && activeChannelId !== channelId) {
-    // one mesh at a time: leaving the old channel's network
-    await leaveMesh(api);
-  }
-  activeChannelId = channelId;
-  setSessionChannel(channelId);
-  nativeRooms()!.onStatus((s) => {
-    const sc: Sidecar = s as Sidecar;
+const beatLabel = (sc: Sidecar) =>
+  sc?.state === "online" ? "online" : sc?.state === "connecting" || sc?.state === "preparing" ? "connecting" : "offline";
+
+/** Report the sidecar state to the backend (keeps the member list + last_seen fresh). */
+function sendBeat(api: Http, channelId: string, sc: Sidecar, skipIfUnchanged: boolean) {
+  if (!sc) return;
+  const label = beatLabel(sc);
+  const key = label + "|" + (sc.virtualIp ?? "");
+  if (skipIfUnchanged && key === lastBeat) return;
+  lastBeat = key;
+  void api
+    .put("/channels/" + channelId + "/mesh/heartbeat", {
+      state: label,
+      virtual_ip: sc.virtualIp,
+      ...(Array.isArray(sc.peers) ? { peers: sc.peers } : {}),
+    })
+    .catch(() => {});
+}
+
+/** Subscribe to sidecar status events once per page (onStatus registers a new listener every call). */
+function listenForStatus() {
+  const rooms = nativeRooms();
+  if (!rooms || listening) return;
+  listening = true;
+  rooms.onStatus((s) => {
+    const sc = s as Sidecar;
     if (!sc) return;
     setSt(sc);
+    // A fresh online / connecting state is reported right away instead of waiting for the 30 s tick,
+    // so other members see the user appear without delay.
+    const channelId = sessionChannel();
+    if (channelId && sessionApi && connected(sc)) sendBeat(sessionApi, channelId, sc, true);
   });
+}
+
+async function joinNow(channelId: string, api: Http) {
+  if (!nativeRooms()) return;
+  if (sessionChannel() && sessionChannel() !== channelId) {
+    // one mesh at a time: leaving the old channel's network (the dialog warned about this)
+    await leaveMesh(api);
+  }
+  setSessionChannel(channelId);
+  sessionApi = api;
+  lastBeat = "";
+  setJoining(channelId);
+  listenForStatus();
   try {
+    setSt({ state: "preparing", detail: t`Fetching join details` });
     // confirm travels in a PUT body: the wrapper drops query params on custom GET routes
     const bundle = (await api.put("/channels/" + channelId + "/mesh/bundle", { confirm: true })) as {
       easytier?: { ipv4?: string };
     };
-    setSt({ state: "preparing", detail: "启动中" });
+    setSt({ state: "preparing", detail: t`Starting` });
     await nativeRooms()!.join(bundle);
+    void loadMeshInfo(channelId, api); // my_ip / members are fresh for the dialog and the member sidebar
     if (heartbeat) window.clearInterval(heartbeat);
-    heartbeat = window.setInterval(() => {
-      const sc = st();
-      if (!sc) return;
-      const label =
-        sc.state === "online" ? "online" : sc.state === "connecting" || sc.state === "preparing" ? "connecting" : "offline";
-      void api
-        .put("/channels/" + channelId + "/mesh/heartbeat", { state: label, virtual_ip: sc.virtualIp })
-        .catch(() => {});
-    }, 30000);
+    heartbeat = window.setInterval(() => sendBeat(api, channelId, st(), false), 30000);
   } catch (error) {
     setSt({ state: "error", detail: errorText(error) });
     throw error;
+  } finally {
+    setJoining(undefined);
   }
+}
+
+/** Join a channel's network. Joins are serialised so a slow one cannot race a newer one. */
+export function joinMesh(channelId: string, api: Http): Promise<void> {
+  const run = joinQueue.then(() => joinNow(channelId, api), () => joinNow(channelId, api));
+  joinQueue = run.catch(() => {});
+  return run;
 }
 
 export async function leaveMesh(api: Http) {
   if (heartbeat) window.clearInterval(heartbeat);
   heartbeat = undefined;
+  const channelId = sessionChannel();
   await nativeRooms()?.leave();
-  const channelId = activeChannelId;
-  activeChannelId = undefined;
   setSessionChannel(undefined);
   setSt({ state: "idle" });
   if (channelId) void api.put("/channels/" + channelId + "/mesh/heartbeat", { state: "offline" }).catch(() => {});
 }
 
-export function meshTrusted(): boolean {
-  return trusted();
-}
-export function meshSetTrusted(value: boolean) {
-  const id = mesh()?.server_id;
-  if (id) setServerTrusted(id, value);
-  setTrusted(value);
+/**
+ * The user opened this channel (desktop app): a trusted mesh channel joins on
+ * its own. If another channel's network is active, or the automatic join fails,
+ * the dialog opens instead — never a silent disconnect, never a silent failure.
+ */
+export async function onChannelEntered(
+  channelId: string,
+  api: Http,
+  openModal: (modal: { type: "mesh"; channelId: string }) => void,
+) {
+  if (!nativeRooms()) return;
+  if (promptedFor && !promptedFor.startsWith(channelId + ":")) promptedFor = undefined; // came back via another channel
+  const { info } = await loadMeshInfo(channelId, api);
+  if (enteredChannel !== channelId) return; // moved on before the answer arrived
+  if (info?.status !== "active" || !isTrusted(channelId)) return;
+  if (sessionChannel() === channelId) return;
+
+  if (sessionElsewhere(channelId)) {
+    const key = channelId + ":" + sessionChannel();
+    if (promptedFor === key) return; // already asked during this visit (e.g. header remounted)
+    promptedFor = key;
+    openModal({ type: "mesh", channelId });
+    return;
+  }
+  promptedFor = undefined;
+  try {
+    await joinMesh(channelId, api);
+  } catch {
+    openModal({ type: "mesh", channelId }); // shows the error with a retry button
+  }
 }
 
 /** Header icon button: tooltip = mesh + node + state; opens the dialog. */
 export function MeshHeaderButton(props: { channelId: string }) {
   const client = useClient();
   const { openModal } = useModals();
-  onMount(() => void loadMeshInfo(props.channelId, client().api as unknown as Http));
+  const api = () => client().api as unknown as Http;
+  // ChannelHeader is reused (not remounted) when switching channels: follow the id.
+  createEffect(
+    on(() => props.channelId, (id) => {
+      enteredChannel = id;
+      onCleanup(() => {
+        if (enteredChannel === id) enteredChannel = undefined;
+      });
+      void onChannelEntered(id, api(), openModal);
+    }),
+  );
 
   const tooltip = () => {
-    const info = mesh();
-    if (!info || info.status !== "active") return "组网";
-    const base = "组网 · " + labelFor(info.region) + " · " + info.node.name;
+    const info = meshFor(props.channelId);
+    if (!info || info.status !== "active") return t`Mesh network`;
+    const base = t`Mesh network` + " · " + labelFor(info.region) + " · " + info.node.name;
     const sc = sessionFor(props.channelId);
     return sc && connected(sc) ? base + " · " + stateLabel(sc.state) + (sc.virtualIp ? " " + sc.virtualIp : "") : base;
   };
 
   return (
-    <Show when={mesh()?.status === "active"}>
+    <Show when={isMeshChannel(props.channelId)}>
       <IconButton
         onPress={() =>
           openModal({
@@ -211,53 +354,58 @@ export function MeshHeaderButton(props: { channelId: string }) {
   );
 }
 
-/** The dialog: notice, port detection, trust toggle, join / leave, current state. */
+/** The dialog: switch warning, safety notice (untrusted channels only), trust toggle, join / leave, current state. */
 export function MeshDialog(props: { show: boolean; onClose: () => void; channelId: string }) {
   const client = useClient();
-  const [busy, setBusy] = createSignal(false);
+  const api = () => client().api as unknown as Http;
+  const [localBusy, setLocalBusy] = createSignal(false);
   const [ports, setPorts] = createSignal<PortCheck>();
-  const info = () => mesh();
+  const info = () => meshFor(props.channelId);
   const sc = () => sessionFor(props.channelId);
+  const trusted = () => isTrusted(props.channelId);
+  const busy = () => localBusy() || joining() === props.channelId;
+
+  // The live session owned by ANOTHER channel: joining here would drop it.
+  const elsewhere = () => sessionElsewhere(props.channelId);
+  /** Own virtual address: live from the sidecar, else the address the backend assigned. */
+  const ownIp = () => sc()?.virtualIp || info()?.my_ip;
+  const elsewhereName = () => {
+    const id = sessionChannel();
+    const channel = id ? client().channels.get(id) : undefined;
+    return channel?.name ?? (id ? id.slice(-6) : "");
+  };
+  const elsewhereState = () => {
+    const s = st();
+    return s ? stateLabel(s.state) + (s.virtualIp ? " · " + s.virtualIp : "") : "";
+  };
 
   onMount(async () => {
-    await loadMeshInfo(props.channelId, client().api as unknown as Http);
+    await loadMeshInfo(props.channelId, api());
     setPorts(await (nativeRooms()?.portCheck?.() ?? Promise.resolve(undefined)));
   });
 
   const joinNow = async () => {
-    setBusy(true);
+    setLocalBusy(true);
     try {
-      await joinMesh(props.channelId, client().api as unknown as Http);
+      await joinMesh(props.channelId, api());
     } catch (error) {
       // error already rendered from the signal
     } finally {
-      setBusy(false);
+      setLocalBusy(false);
     }
   };
 
-  const isTrustedServer = () => {
-    const id = info()?.server_id;
-    return !!id && readTrusted().includes(id);
-  };
-  const toggleTrust = (value: boolean) => {
-    const id = info()?.server_id;
-    if (id) rememberTrustedLocal(id, value);
-    setTrusted(value);
-  };
-  function rememberTrustedLocal(serverId: string, value: boolean) {
-    const list = readTrusted().filter((id) => id !== serverId);
-    if (value) list.push(serverId);
-    localStorage.setItem(TRUST_KEY, JSON.stringify(list));
-    setTrusted(value);
-  }
-
   return (
     <Show when={info()?.status === "active"}>
-      <div style={{ display: "flex", "flex-direction": "column", gap: "10px", "font-size": "13px" }}>
+      <div
+        data-e7-mesh-dialog
+        data-trusted={trusted() ? "1" : "0"}
+        style={{ display: "flex", "flex-direction": "column", gap: "10px", "font-size": "13px" }}
+      >
         <Row>
           <Symbol size={16}>lan</Symbol>
           <span>
-            组网频道 · {labelFor(info()!.region)} · {info()!.node.name}（{info()!.node.health}）
+            {t`Mesh channel`} · {providerLabel(info()!.provider)} · {labelFor(info()!.region)} · {info()!.node.name}({info()!.node.health})
           </span>
         </Row>
 
@@ -265,33 +413,39 @@ export function MeshDialog(props: { show: boolean; onClose: () => void; channelI
           when={sessionConnectedHere(props.channelId)}
           fallback={
             <>
-              <Show when={sessionElsewhere(props.channelId)}>
+              {/* Always shown, trusted or not: switching must never drop a network silently. */}
+              <Show when={elsewhere()}>
                 <Warn>
                   <div style={{ "font-weight": 700, "margin-bottom": "4px" }}>
-                    ⚠ 当前已连接另一个组网频道的网络
+                    <Symbol size={14}>warning</Symbol> {t`Switching will disconnect your current network`}
                   </div>
-                  <div>加入本频道的组网会先断开之前的连接。</div>
+                  <div>
+                    {t`You are connected to the mesh network of #${elsewhereName()} (${elsewhereState()}). Joining this channel disconnects it first; to get back onto #${elsewhereName()}'s network, return to that channel and reconnect.`}
+                  </div>
                 </Warn>
               </Show>
-              <Warn>
-                <div style={{ "font-weight": 700, "margin-bottom": "4px" }}>
-                  <Symbol size={14}>warning</Symbol> {info()!.notice?.title ?? "加入组网前请确认"}
-                </div>
-                <Show when={ports()?.ssh}>
-                  <div style={{ "font-weight": 700, margin: "4px 0" }}>
-                    ⚠ 检测到你的电脑正在监听 22 端口（SSH）——组网内成员可能尝试连接它
+              {/* The safety notice is for channels you have not decided to trust yet. */}
+              <Show when={!trusted()}>
+                <Warn>
+                  <div style={{ "font-weight": 700, "margin-bottom": "4px" }}>
+                    <Symbol size={14}>warning</Symbol> {info()!.notice?.title ?? t`Please confirm before joining`}
                   </div>
-                </Show>
-                <Show when={ports()?.rdp}>
-                  <div style={{ "font-weight": 700, margin: "4px 0" }}>
-                    ⚠ 检测到你的电脑正在监听 3389 端口（远程桌面）——组网内成员可能尝试连接它
-                  </div>
-                </Show>
-                <For each={info()!.notice?.body ?? []}>{(line) => <div>{line}</div>}</For>
-              </Warn>
+                  <Show when={ports()?.ssh}>
+                    <div style={{ "font-weight": 700, margin: "4px 0" }}>
+                      ⚠ {t`Your computer is listening on port 22 (SSH) — members of the mesh network may try to connect to it`}
+                    </div>
+                  </Show>
+                  <Show when={ports()?.rdp}>
+                    <div style={{ "font-weight": 700, margin: "4px 0" }}>
+                      ⚠ {t`Your computer is listening on port 3389 (Remote Desktop) — members of the mesh network may try to connect to it`}
+                    </div>
+                  </Show>
+                  <For each={info()!.notice?.body ?? []}>{(line) => <div>{line}</div>}</For>
+                </Warn>
+              </Show>
               <Show when={!nativeRooms()}>
                 <p style={{ color: "var(--md-sys-color-on-surface-variant)", margin: 0 }}>
-                  浏览器无法直接组网，请使用桌面端。
+                  {t`The browser cannot join mesh networks directly — please use the desktop app.`}
                 </p>
               </Show>
               <Show when={sc()?.state === "error" && sc()?.detail}>
@@ -299,28 +453,44 @@ export function MeshDialog(props: { show: boolean; onClose: () => void; channelI
               </Show>
               <Row>
                 <Button variant="filled" isDisabled={busy() || !nativeRooms()} onPress={joinNow}>
-                  {busy() ? "连接中…" : "我已了解风险，加入组网"}
+                  {busy()
+                    ? t`Connecting…`
+                    : elsewhere()
+                      ? t`Disconnect from #${elsewhereName()} and join this channel`
+                      : trusted()
+                        ? t`Join mesh network`
+                        : t`I understand the risks, join the mesh network`}
                 </Button>
-                <Checkbox checked={isTrustedServer()} onChange={(e) => toggleTrust(e.currentTarget.checked)}>
-                  信任此服务器，加入时不再提示
-                </Checkbox>
               </Row>
             </>
           }
         >
           <Row>
             <span>
-              状态：{stateLabel(sc()!.state)}
-              <Show when={sc()?.virtualIp}>{" · " + sc()!.virtualIp}</Show>
-              <Show when={!sc()?.virtualIp && info()?.my_ip}>{" · " + info()!.my_ip}</Show>
+              {t`Status: ${stateLabel(sc()!.state)}`} · {ownIp() || "—"}
             </span>
-            <Button variant="text" isDisabled={busy()} onPress={() => void leaveMesh(client().api as unknown as Http)}>
-              断开组网
+            <Show when={ownIp()}>
+              <CopyIpButton ip={ownIp()!} />
+            </Show>
+            <Button variant="text" isDisabled={busy()} onPress={() => void leaveMesh(api())}>
+              {t`Disconnect`}
             </Button>
           </Row>
           <Show when={sc()?.detail}>
             <div style={{ color: "var(--md-sys-color-on-surface-variant)" }}>{sc()!.detail}</div>
           </Show>
+        </Show>
+
+        {/* Per channel — never shared with sibling channels of the same server. */}
+        <Show when={nativeRooms()}>
+          <Row>
+            <Checkbox
+              checked={trusted()}
+              onChange={(e) => setChannelTrusted(props.channelId, e.currentTarget.checked)}
+            >
+              {t`Trust this channel — join automatically on entry`}
+            </Checkbox>
+          </Row>
         </Show>
       </div>
     </Show>
