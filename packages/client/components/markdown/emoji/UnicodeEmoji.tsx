@@ -57,11 +57,24 @@ export const isRegionalIndicator = (emoji: string): boolean => {
   return !!emoji.match(RE_UNICODE_EMOJI_REGIONAL_INDICATOR);
 };
 
+/**
+ * Where the Unicode emoji SVGs come from (build-time VITE_EMOJI_CDN).
+ *
+ * e7: upstream defaults to static.stoat.chat, i.e. every emoji a user renders
+ * is a request to Stoat's CDN carrying the user's IP. The default is kept so
+ * emoji keep working until the emoji packs are self-hosted (asset work, see
+ * docs/decoupling.md §1.2 W15); a build with VITE_EMOJI_CDN never contacts
+ * stoat.chat for them.
+ */
+const EMOJI_CDN =
+  (import.meta.env.VITE_EMOJI_CDN as string | undefined) ??
+  "https://static.stoat.chat/emoji";
+
 export function unicodeEmojiUrl(
   pack: UnicodeEmojiPacks = "fluent-3d",
   text: string,
 ) {
-  return `https://static.stoat.chat/emoji/${pack}/${toCodepoint(text)}.svg?v=1`;
+  return `${EMOJI_CDN}/${pack}/${toCodepoint(text)}.svg?v=1`;
 }
 
 /**

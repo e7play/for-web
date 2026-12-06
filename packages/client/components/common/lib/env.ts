@@ -1,5 +1,14 @@
+/**
+ * The official instance. Only used to recognise stoat.chat's own hostnames
+ * (normalizeHost) — never as a default for a build (e7).
+ */
 export const STOAT_HOST = "stoat.chat";
 const STOAT_API = "https://api.stoat.chat";
+
+/** Where this build was loaded from: the default instance for e7. */
+const page = typeof location !== "undefined" ? location : undefined;
+const pageHost = () => page?.host;
+const pageApi = () => (page ? `${page.origin}/api` : undefined);
 
 /** App `stoat.json` endpoint format */
 export interface AppConfig {
@@ -38,12 +47,19 @@ const isStoatOfficialAPI = (api: string) =>
     "canary-api.stoat.chat",
   ].includes(api);
 
+// e7: fall back to the page's own origin, not to stoat.chat
 const DEFAULT_HOST = normalizeHost(
-  getEnv("VITE_DEV_HOST", true) || getEnv("VITE_HOST") || STOAT_HOST,
+  getEnv("VITE_DEV_HOST", true) ||
+    getEnv("VITE_HOST") ||
+    pageHost() ||
+    STOAT_HOST,
 );
 
 const DEFAULT_API_URL =
-  getEnv("VITE_DEV_API_URL", true) || getEnv("VITE_API_URL") || STOAT_API;
+  getEnv("VITE_DEV_API_URL", true) ||
+  getEnv("VITE_API_URL") ||
+  pageApi() ||
+  STOAT_API;
 
 if (!isStoatOfficialAPI(DEFAULT_API_URL) && DEFAULT_HOST === STOAT_HOST)
   console.error("VITE_HOST required when VITE_API_URL is set!");

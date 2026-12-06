@@ -8,7 +8,10 @@ import { useClient } from "@revolt/client";
 import { useInstance } from "@revolt/instance";
 import { useUser } from "@revolt/markdown/users";
 import { useModals } from "@revolt/modal";
-import { fetchLatestChangelog } from "@revolt/modal/modals/Changelog";
+import {
+  changelogConfigured,
+  fetchLatestChangelog,
+} from "@revolt/modal/modals/Changelog";
 import { Column, Symbol, Text } from "@revolt/ui";
 
 import pkg from "../../../../../../package.json";
@@ -106,7 +109,7 @@ const Config: SettingsConfiguration<{ server: Server }> = {
    */
   list(_, onClose) {
     const { openModal } = useModals();
-    const { limits, config } = useInstance();
+    const { limits } = useInstance();
     const { t } = useLingui();
     // instance brand + configurable links (GET /e7/config; defaults meanwhile)
     const { brandName, link, operatorName } = useE7Config();
@@ -138,8 +141,10 @@ const Config: SettingsConfiguration<{ server: Server }> = {
               <span class={css({ userSelect: "all" })}>{pkg.version}</span>
             </Text>
             <Show when={window.native}>
-              <Text class="label">
-                Stoat for Desktop {window.native.versions.desktop()}
+              <Text class="label" data-e7-desktop-version>
+                {/* e7: the shell's own name (desktop/src/e7/brand.ts), else the instance's */}
+                {window.native.brand?.name ?? brandName()} for Desktop{" "}
+                {window.native.versions.desktop()}
               </Text>
               <Text class="label">
                 <span
@@ -155,52 +160,62 @@ const Config: SettingsConfiguration<{ server: Server }> = {
                 </span>
               </Text>
             </Show>
-            <Show when={config.features.legal_links}>
-              {(links) => (
-                <Text class="label">
-                  <span
-                    class={css({
-                      display: "flex",
-                      flexWrap: "wrap",
-                      gap: "0.5em",
-                      opacity: "0.5",
-                      "& a": {
-                        color: "inherit",
-                        textDecoration: "none",
-                        "&:hover": { textDecoration: "underline" },
-                      },
-                    })}
-                  >
-                    <Show when={links().terms_of_service}>
+            {/* e7: legal pages are the instance's own (GET /e7/config
+                links.terms / privacy / legal; admin: /links set …); nothing
+                configured → no links, never upstream's documents */}
+            <Show when={link("terms") || link("privacy") || link("legal")}>
+              <Text class="label">
+                <span
+                  class={css({
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: "0.5em",
+                    opacity: "0.5",
+                    "& a": {
+                      color: "inherit",
+                      textDecoration: "none",
+                      "&:hover": { textDecoration: "underline" },
+                    },
+                  })}
+                >
+                  <Show when={link("terms")}>
+                    {(url) => (
                       <a
-                        href={links().terms_of_service}
+                        href={url()}
                         target="_blank"
                         rel="noopener noreferrer"
+                        data-e7-terms
                       >
                         <Trans>Terms</Trans>
                       </a>
-                    </Show>
-                    <Show when={links().privacy_policy}>
+                    )}
+                  </Show>
+                  <Show when={link("privacy")}>
+                    {(url) => (
                       <a
-                        href={links().privacy_policy}
+                        href={url()}
                         target="_blank"
                         rel="noopener noreferrer"
+                        data-e7-privacy
                       >
                         <Trans>Privacy</Trans>
                       </a>
-                    </Show>
-                    <Show when={links().guidelines}>
+                    )}
+                  </Show>
+                  <Show when={link("legal")}>
+                    {(url) => (
                       <a
-                        href={links().guidelines}
+                        href={url()}
                         target="_blank"
                         rel="noopener noreferrer"
+                        data-e7-legal
                       >
                         <Trans>Guidelines</Trans>
                       </a>
-                    </Show>
-                  </span>
-                </Text>
-              )}
+                    )}
+                  </Show>
+                </span>
+              </Text>
             </Show>
           </Column>
         </>
@@ -330,6 +345,9 @@ const Config: SettingsConfiguration<{ server: Server }> = {
         {
           entries: [
             {
+              // e7: only with a changelog feed of our own (VITE_CHANGELOG_URL);
+              // otherwise this would show Stoat's release notes, if anything
+              hidden: !changelogConfigured(),
               onClick: async () => {
                 const changelog = await fetchLatestChangelog();
                 if (!changelog) return;

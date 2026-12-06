@@ -60,9 +60,10 @@ export default defineConfig({
         type: "module",
       },
       manifest: {
-        name: "Stoat",
-        short_name: "Stoat",
-        description: "User-first open source chat platform.",
+        // e7: installed-app name (same as GET /e7/config brand.name default)
+        name: "E7 Play",
+        short_name: "E7 Play",
+        description: "E7 Play · 游戏社区平台",
         categories: ["communication", "chat", "messaging"],
         start_url: base,
         scope: pwaScope,

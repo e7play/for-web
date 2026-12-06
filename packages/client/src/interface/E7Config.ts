@@ -20,7 +20,14 @@ export type E7LinkKey =
   | "feedback"
   | "feedback_features"
   | "source"
-  | "powered_by";
+  | "powered_by"
+  // legal / support pages and the desktop download (login page, sign-up,
+  // create dialogs, settings); every one of them hidden while unset
+  | "terms"
+  | "privacy"
+  | "support"
+  | "legal"
+  | "download";
 
 export type E7Links = Partial<Record<E7LinkKey, string>>;
 
@@ -44,6 +51,11 @@ const LINK_KEYS: E7LinkKey[] = [
   "feedback_features",
   "source",
   "powered_by",
+  "terms",
+  "privacy",
+  "support",
+  "legal",
+  "download",
 ];
 
 const defaults = (): E7Config => ({

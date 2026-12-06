@@ -1,9 +1,10 @@
-import { Trans } from "@lingui/solid/macro";
+import { Trans, useLingui } from "@lingui/solid/macro";
 
 import { useApi } from "@revolt/client";
 import { A, useNavigate, useParams } from "@revolt/routing";
 import { Button } from "@revolt/ui";
 
+import { useE7Config } from "../../../../src/interface/E7Config";
 import { FlowTitle } from "./Flow";
 import { Fields, Form } from "./Form";
 
@@ -14,6 +15,9 @@ export default function FlowConfirmReset() {
   const api = useApi();
   const { token } = useParams();
   const navigate = useNavigate();
+  const { t } = useLingui();
+  // e7: the account is on this instance (GET /e7/config brand.name)
+  const { brandName } = useE7Config();
 
   /**
    * Confirm new password
@@ -35,7 +39,7 @@ export default function FlowConfirmReset() {
   return (
     <>
       <FlowTitle
-        subtitle={<Trans>Choose a new password for your Stoat account.</Trans>}
+        subtitle={t`Choose a new password for your ${brandName()} account.`}
       >
         <Trans>Reset password</Trans>
       </FlowTitle>

@@ -1,3 +1,5 @@
+import { Show } from "solid-js";
+
 import { Trans, useLingui } from "@lingui/solid/macro";
 
 import { browserPreferredLanguage, Language, Languages } from "@revolt/i18n";
@@ -193,21 +195,30 @@ function PickTimeFormat() {
 // }
 
 /**
+ * Where contributors help translate this instance (build-time
+ * VITE_TRANSLATE_URL); upstream's Weblate belongs to stoat.chat, so an
+ * instance without its own translation portal shows no link at all.
+ */
+const TRANSLATE_URL = import.meta.env.VITE_TRANSLATE_URL as string | undefined;
+
+/**
  * Language contribution link
  */
 function ContributeLanguageLink() {
   return (
-    <a href="https://translate.stoat.chat/projects/revolt/" target="_blank">
-      <CategoryButton
-        action="external"
-        icon={<Symbol size={22}>translate</Symbol>}
-        ignoreClick
-        description={
-          <Trans>Help contribute to an existing or new language</Trans>
-        }
-      >
-        <Trans>Contribute a language</Trans>
-      </CategoryButton>
-    </a>
+    <Show when={TRANSLATE_URL}>
+      <a href={TRANSLATE_URL} target="_blank" rel="noopener noreferrer">
+        <CategoryButton
+          action="external"
+          icon={<Symbol size={22}>translate</Symbol>}
+          ignoreClick
+          description={
+            <Trans>Help contribute to an existing or new language</Trans>
+          }
+        >
+          <Trans>Contribute a language</Trans>
+        </CategoryButton>
+      </a>
+    </Show>
   );
 }

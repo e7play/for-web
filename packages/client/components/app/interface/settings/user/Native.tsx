@@ -1,9 +1,11 @@
-import { createSignal, onMount } from "solid-js";
+import { Show, createSignal, onMount } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 
 import { CategoryButton, Checkbox, Column } from "@revolt/ui";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
+
+import { poweredBy, useE7Config } from "../../../../../src/interface/E7Config";
 
 declare type DesktopConfig = {
   firstLaunch: boolean;
@@ -42,12 +44,28 @@ declare global {
       ): void;
       screenPickerCallback(idx: number, audio: boolean): void;
       isWayland?(): Promise<boolean>;
+      // e7: attribution handed over by the desktop shell (desktop/src/e7/brand.ts):
+      // name, licence, "Powered by Stoat", source URL from E7_SOURCE_URL
+      brand?: {
+        name: string;
+        license: string;
+        attribution: string;
+        attributionLine: string;
+        sourceUrl: string;
+        upstreamSourceUrl: string;
+        thirdPartyNotice: string;
+      };
       // e7: networking sidecar (EasyTier) for rooms
       rooms?: {
         join(bundle: unknown): Promise<unknown>;
         leave(): Promise<unknown>;
         status(): Promise<unknown>;
-        ensure(): Promise<{ ok: boolean; version?: string; core?: string; error?: string }>;
+        ensure(): Promise<{
+          ok: boolean;
+          version?: string;
+          core?: string;
+          error?: string;
+        }>;
         portCheck(): Promise<{ ssh: boolean; rdp: boolean }>;
         onStatus(callback: (status: unknown) => void): void;
       };
@@ -69,6 +87,14 @@ declare global {
  */
 export default function Native() {
   const { t } = useLingui();
+  // e7: platform name + this instance's source (GET /e7/config)
+  const { brandName, link } = useE7Config();
+  // ... and what the desktop shell knows about itself (version, attribution)
+  const desktop = () => window.native?.brand;
+  const sourceUrl = () => link("source") ?? desktop()?.sourceUrl;
+  const open = (url: string | undefined) => {
+    if (url) window.open(url, "_blank", "noopener,noreferrer");
+  };
   const [autostart, setAutostart] = createSignal(false);
   // Type assertion is here because we can be certain the desktop config is
   // defined by time the user gets to the settings page.
@@ -126,9 +152,7 @@ export default function Native() {
           action={<Checkbox checked={autostart()} />}
           onClick={toggleAutostart}
           icon={<Symbol>exit_to_app</Symbol>}
-          description={
-            <Trans>Launch Stoat when you log into your computer.</Trans>
-          }
+          description={t`Launch ${brandName()} when you log into your computer.`}
         >
           <Trans>Start with Computer</Trans>
         </CategoryButton>
@@ -137,19 +161,19 @@ export default function Native() {
             "startMinimisedToTray",
             "minimize",
             t`Start Minimised to Tray`,
-            t`Stoat will start in the system tray.`,
+            t`${brandName()} will start in the system tray.`,
           )}
         {CheckboxButton(
           "minimiseToTray",
           "cancel_presentation",
           t`Minimise to Tray`,
-          t`Instead of closing, Stoat will hide in your tray.`,
+          t`Instead of closing, ${brandName()} will hide in your tray.`,
         )}
         {CheckboxButton(
           "customFrame",
           "web_asset",
           t`Custom window frame`,
-          t`Let Stoat use its own custom titlebar.`,
+          t`Let ${brandName()} use its own custom titlebar.`,
         )}
       </CategoryButton.Group>
 
@@ -158,7 +182,8 @@ export default function Native() {
           "discordRpc",
           "groups_2",
           t`Discord RPC`,
-          t`Rep Stoat using Discord rich presence.`,
+          // e7: off unless the desktop build was given a Discord application
+          t`Show ${brandName()} on your Discord profile (needs a Discord application configured by the instance).`,
         )}
         {CheckboxButton(
           "spellchecker",
@@ -174,6 +199,7 @@ export default function Native() {
         )}
       </CategoryButton.Group>
 
+      {/* e7: the About block — desktop version, AGPL attribution, source */}
       <CategoryButton.Group>
         <CategoryButton
           icon={<Symbol>desktop_windows</Symbol>}
@@ -183,8 +209,33 @@ export default function Native() {
             </>
           }
         >
-          <Trans>Stoat for Desktop</Trans>
+          {desktop()?.name ?? brandName()} <Trans>for Desktop</Trans>
         </CategoryButton>
+        <CategoryButton
+          data-e7-attribution
+          action="external"
+          icon={<Symbol>balance</Symbol>}
+          onClick={() => open(poweredBy())}
+          description={
+            desktop()?.thirdPartyNotice ??
+            t`Third-party build, not provided by the Stoat team.`
+          }
+        >
+          {desktop()?.attributionLine ?? t`Powered by Stoat · AGPL-3.0`}
+        </CategoryButton>
+        <Show when={sourceUrl()}>
+          {(url) => (
+            <CategoryButton
+              data-e7-source
+              action="external"
+              icon={<Symbol>code</Symbol>}
+              onClick={() => open(url())}
+              description={url()}
+            >
+              <Trans>Source Code</Trans>
+            </CategoryButton>
+          )}
+        </Show>
       </CategoryButton.Group>
     </Column>
   );

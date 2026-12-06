@@ -147,7 +147,9 @@ const CategoryTitle = styled("span", {
     whiteSpace: "nowrap",
     textOverflow: "ellipsis",
 
-    textTransform: "uppercase",
+    // e7: verbatim, not uppercased — section titles include the instance's
+    // platform name ("E7 Play"), which must render exactly as configured
+    textTransform: "none",
     fontSize: "0.75rem",
     fontWeight: 700,
     margin: "0 8px",

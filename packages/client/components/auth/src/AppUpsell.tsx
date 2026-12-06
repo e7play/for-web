@@ -9,9 +9,14 @@ import { useInstance } from "@revolt/instance";
 
 import AndroidPhone from "../../../public/assets/inapp-promotion/web/android-phone.png";
 import DesktopApp from "../../../public/assets/inapp-promotion/web/desktop-app.webp";
+import { useE7Config } from "../../../src/interface/E7Config";
 
 /**
  * Download page for the desktop app
+ *
+ * e7: only ever used on stoat.chat itself. Every other instance takes its
+ * download page from GET /e7/config (links.download) and shows no upsell
+ * while that is unset; see docs/decoupling.md §1.2 W11.
  */
 const DESKTOP_DOWNLOAD_URL = "https://stoat.chat/download";
 
@@ -28,8 +33,9 @@ const isMobileDevice = () =>
 
 /**
  * Which app to promote: people in the desktop app hear about the Android
- * app, people in a browser hear about the desktop app, and third party
- * instances promote nothing, as the apps are Stoat's
+ * app (Stoat's, so only on stoat.chat), people in a browser hear about the
+ * desktop app (the instance's own build where links.download is configured),
+ * and an instance with nothing to point at promotes nothing
  */
 type Upsell = "android" | "desktop" | "none";
 
@@ -185,6 +191,9 @@ const DevSwitch = styled("button", {
  */
 export function AppUpsell() {
   const { isStoat } = useInstance();
+  const { brandName, link } = useE7Config();
+  // this instance's own desktop build (admin: /links set download <url>)
+  const download = () => link("download");
 
   // don't render (and download images) while the panel is hidden
   const panelQuery = window.matchMedia(PANEL_SHOWN);
@@ -198,9 +207,19 @@ export function AppUpsell() {
   const [desktopShotIsPlaceholder, setDesktopShotIsPlaceholder] =
     createSignal(false);
 
-  const [upsell, setUpsell] = createSignal<Upsell>(
-    !isStoat ? "none" : window.native ? "android" : "desktop",
-  );
+  // dev-only override (the DEV_CYCLE switch below); undefined → pick from the instance
+  const [devUpsell, setUpsell] = createSignal<Upsell>();
+  // Which app this instance can promote. download() is reactive: /e7/config is
+  // never loaded at first paint, so the panel must appear once it is.
+  const upsell = () =>
+    devUpsell() ??
+    (!isStoat
+      ? download()
+        ? "desktop"
+        : "none"
+      : window.native
+        ? "android"
+        : "desktop");
 
   // decided outside JSX, as Solid wraps JSX conditions in a way that stops
   // production builds from dropping dev-only code
@@ -210,7 +229,9 @@ export function AppUpsell() {
       onClick={() =>
         setUpsell(
           (current) =>
-            DEV_CYCLE[(DEV_CYCLE.indexOf(current) + 1) % DEV_CYCLE.length],
+            DEV_CYCLE[
+              (DEV_CYCLE.indexOf(current ?? upsell()) + 1) % DEV_CYCLE.length
+            ],
         )
       }
     >
@@ -275,7 +296,8 @@ export function AppUpsell() {
           <Copy>
             <h2>
               <Trans>
-                Stoat, right on <span>your desktop.</span>
+                {isStoat ? "Stoat" : brandName()}, right on{" "}
+                <span>your desktop.</span>
               </Trans>
             </h2>
             <p>
@@ -286,9 +308,10 @@ export function AppUpsell() {
             </p>
 
             <DownloadButton
-              href={DESKTOP_DOWNLOAD_URL}
+              href={download() ?? DESKTOP_DOWNLOAD_URL}
               target="_blank"
               rel="noopener noreferrer"
+              data-e7-download
             >
               <Trans>Download for desktop</Trans>
             </DownloadButton>

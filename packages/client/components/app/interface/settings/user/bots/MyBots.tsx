@@ -1,4 +1,4 @@
-import { ErrorBoundary, For, Suspense } from "solid-js";
+import { ErrorBoundary, For, Show, Suspense } from "solid-js";
 
 import { Trans } from "@lingui/solid/macro";
 
@@ -14,6 +14,15 @@ import {
 } from "@revolt/ui";
 
 import { useSettingsNavigation } from "../../Settings";
+
+/**
+ * Bot developer documentation (build-time VITE_DEVELOPER_DOCS_URL). The API
+ * is the same as upstream's but the docs are Stoat's; an instance without its
+ * own copy hides the entry instead of sending people to stoat.chat.
+ */
+const DEVELOPER_DOCS_URL = import.meta.env.VITE_DEVELOPER_DOCS_URL as
+  | string
+  | undefined;
 
 /**
  * View all owned bots
@@ -57,16 +66,20 @@ function CreateBot() {
       >
         <Trans>Create Bot</Trans>
       </CategoryButton>
-      <CategoryButton
-        action="external"
-        icon={<Symbol size={22}>library_books</Symbol>}
-        onClick={() => window.open("https://developers.stoat.chat", "_blank")}
-        description={
-          <Trans>Learn more about how to create bots on Stoat.</Trans>
-        }
-      >
-        <Trans>Developer Documentation</Trans>
-      </CategoryButton>
+      <Show when={DEVELOPER_DOCS_URL}>
+        <CategoryButton
+          action="external"
+          icon={<Symbol size={22}>library_books</Symbol>}
+          onClick={() =>
+            window.open(DEVELOPER_DOCS_URL, "_blank", "noopener,noreferrer")
+          }
+          description={
+            <Trans>Learn more about how to create bots on this platform.</Trans>
+          }
+        >
+          <Trans>Developer Documentation</Trans>
+        </CategoryButton>
+      </Show>
     </CategoryButton.Group>
   );
 }

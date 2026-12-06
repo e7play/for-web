@@ -5,6 +5,8 @@ import { API } from "@stoat/lib";
 
 import { AuthError } from "@revolt/state/stores/Auth";
 
+import { e7Link } from "../../src/interface/E7Config";
+
 const RE_BREAK = /\s*\n\s*/g;
 
 function cleanError(error: unknown) {
@@ -254,16 +256,32 @@ export function TranslatedError(props: TranslatedErrorProps) {
       <Match when={typeof errorString() !== "string"}>
         <Switch fallback={err(props.error)}>
           <Match when={(errorString() as API.Error).type === "BlockedByShield"}>
-            <Trans>
-              This sign up is marked as spam. Please see{" "}
-              <a
-                href="https://support.stoat.chat/kb/safety/blocked-for-spam"
-                target="_blank"
-                rel="noreferrer"
-              >
-                this support article.
-              </a>
-            </Trans>
+            {/* e7: the support page is the instance's own (GET /e7/config
+                links.support); without one the message just says how to reach it */}
+            <Switch
+              fallback={
+                <Trans>
+                  This sign up is marked as spam. Please contact the support of
+                  this instance.
+                </Trans>
+              }
+            >
+              <Match when={e7Link("support")}>
+                {(url) => (
+                  <Trans>
+                    This sign up is marked as spam. Please see{" "}
+                    <a
+                      href={url()}
+                      target="_blank"
+                      rel="noreferrer"
+                      data-e7-support
+                    >
+                      this support article.
+                    </a>
+                  </Trans>
+                )}
+              </Match>
+            </Switch>
           </Match>
         </Switch>
       </Match>

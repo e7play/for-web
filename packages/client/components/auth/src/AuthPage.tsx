@@ -9,7 +9,7 @@ import {
   Show,
 } from "solid-js";
 
-import { Trans } from "@lingui/solid/macro";
+import { Trans, useLingui } from "@lingui/solid/macro";
 import { css } from "styled-system/css";
 import { styled } from "styled-system/jsx";
 
@@ -27,10 +27,10 @@ import { useState } from "@revolt/state";
 import { IconButton, Symbol } from "@revolt/ui";
 
 import Wordmark from "../../../public/assets/web/wordmark.svg?component-solid";
+import { useE7Config } from "../../../src/interface/E7Config";
 import { AppUpsell } from "./AppUpsell";
 import { BubbleMood, BubbleProvider, FlowBase, FlowBubble } from "./flows/Flow";
 
-import Bluesky from "./flows/bluesky.svg?component-solid";
 import GitHub from "./flows/github.svg?component-solid";
 
 const root = css({
@@ -298,6 +298,10 @@ const SUCCESS_FLASH_MS = 1400;
  * Shared layout for every logged-out account flow.
  */
 export function AuthPage(props: { children: JSX.Element }) {
+  // e7: legal / support / source links come from the instance (GET /e7/config),
+  // never from upstream's sites; the footer hides whatever is not configured
+  const { brandName, link } = useE7Config();
+  const { t } = useLingui();
   const state = useState();
   const location = useLocation();
   const { lifecycle } = useClientLifecycle();
@@ -541,7 +545,8 @@ export function AuthPage(props: { children: JSX.Element }) {
                 fallback={
                   <>
                     <span>
-                      <Trans>New to Stoat?</Trans>
+                      {/* e7: the instance's platform name (GET /e7/config) */}
+                      {t`New to ${brandName()}?`}
                     </span>
                     <A href="/login/create">
                       <Trans>Create account</Trans>
@@ -632,33 +637,61 @@ export function AuthPage(props: { children: JSX.Element }) {
           </div>
 
           <Footer>
-            <nav aria-label="Legal">
-              <a href="https://stoat.chat/terms" target="_blank">
-                <Trans>Terms</Trans>
-              </a>
-              <a href="https://stoat.chat/privacy" target="_blank">
-                <Trans>Privacy</Trans>
-              </a>
-              <a href="https://support.stoat.chat/" target="_blank">
-                <Trans>Help</Trans>
-              </a>
-            </nav>
-            <Socials aria-label="Social links">
-              <a
-                href="https://github.com/stoatchat"
-                target="_blank"
-                aria-label="GitHub"
-              >
-                <GitHub width={20} height={20} />
-              </a>
-              <a
-                href="https://bsky.app/profile/stoat.chat"
-                target="_blank"
-                aria-label="Bluesky"
-              >
-                <Bluesky width={20} height={20} />
-              </a>
-            </Socials>
+            <Show when={link("terms") || link("privacy") || link("support")}>
+              <nav aria-label="Legal">
+                <Show when={link("terms")}>
+                  {(url) => (
+                    <a
+                      href={url()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-e7-terms
+                    >
+                      <Trans>Terms</Trans>
+                    </a>
+                  )}
+                </Show>
+                <Show when={link("privacy")}>
+                  {(url) => (
+                    <a
+                      href={url()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-e7-privacy
+                    >
+                      <Trans>Privacy</Trans>
+                    </a>
+                  )}
+                </Show>
+                <Show when={link("support")}>
+                  {(url) => (
+                    <a
+                      href={url()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-e7-support
+                    >
+                      <Trans>Help</Trans>
+                    </a>
+                  )}
+                </Show>
+              </nav>
+            </Show>
+            <Show when={link("source")}>
+              {(url) => (
+                <Socials aria-label="Source">
+                  <a
+                    href={url()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Source Code"
+                    data-e7-source
+                  >
+                    <GitHub width={20} height={20} />
+                  </a>
+                </Socials>
+              )}
+            </Show>
           </Footer>
         </Content>
       </Page>

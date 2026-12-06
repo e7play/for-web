@@ -49,6 +49,23 @@ import {
 export type Session = { _id: string; token: string; user_id: string } | string;
 
 /**
+ * Same-origin defaults (e7): every reverse-proxied instance serves the API at
+ * `/api` and the event socket at `/events` from the origin the client was
+ * loaded from (self-hosted Caddyfile: `/api*` and the `/ws` host in
+ * `Revolt.toml`, which the node config hands out as `ws`). Upstream hard-coded
+ * stoat.chat here, so a misconfigured third-party build silently talked to the
+ * official instance.
+ */
+const pageOrigin = () =>
+  typeof location !== "undefined" ? location.origin : "https://stoat.chat";
+
+/** API base when neither the build nor the node config provides one */
+const defaultApiUrl = () => `${pageOrigin()}/api`;
+
+/** Event socket when the node config provides none */
+const defaultEventsUrl = () => `${pageOrigin().replace(/^http/, "ws")}/events`;
+
+/**
  * Events provided by the client
  */
 export type Events = {
@@ -233,7 +250,9 @@ export class Client extends AsyncEventEmitter<Events> {
     super();
 
     this.options = {
-      baseURL: "https://stoat.chat/api",
+      // e7: no instance is baked in — without an explicit API URL the client
+      // talks to the origin it is served from (upstream defaulted to stoat.chat)
+      baseURL: defaultApiUrl(),
       partials: false,
       eagerFetching: true,
       syncUnreads: false,
@@ -424,7 +443,7 @@ export class Client extends AsyncEventEmitter<Events> {
     clearTimeout(this.#reconnectTimeout);
     this.#setReady(false);
     this.events.connect(
-      this.configuration?.ws ?? "wss://stoat.chat/events",
+      this.configuration?.ws ?? defaultEventsUrl(),
       typeof this.#session === "string" ? this.#session : this.#session!.token,
     );
   }

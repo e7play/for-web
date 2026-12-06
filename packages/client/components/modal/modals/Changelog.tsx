@@ -20,9 +20,20 @@ export interface ChangelogResponse {
   updated_at?: string;
 }
 
-const CHANGELOG_ENDPOINT = "https://changelog.stoat.chat/v1/changelogs/latest";
+/**
+ * Changelog feed (build-time VITE_CHANGELOG_URL). Upstream's feed announces
+ * Stoat releases to Stoat users; an instance without its own feed must not
+ * show someone else's release notes, so nothing is fetched without a URL.
+ */
+export const CHANGELOG_ENDPOINT = import.meta.env.VITE_CHANGELOG_URL as
+  | string
+  | undefined;
+
+/** Whether the build has a changelog feed at all (hides "What's New"). */
+export const changelogConfigured = () => !!CHANGELOG_ENDPOINT;
 
 export async function fetchLatestChangelog(): Promise<ChangelogResponse | null> {
+  if (!CHANGELOG_ENDPOINT) return null;
   try {
     const response = await fetch(CHANGELOG_ENDPOINT, {
       headers: { Accept: "application/json" },

@@ -170,7 +170,8 @@ function NoticeContent(props: {
   fill?: boolean;
   label: JSX.Element;
   title: JSX.Element;
-  url: string;
+  /** undefined → no action button (the instance has no page to point at) */
+  url: string | undefined;
   action: JSX.Element;
 }) {
   return (
@@ -188,12 +189,16 @@ function NoticeContent(props: {
           {props.title}
         </Text>
       </Header>
-      <Button
-        variant="text"
-        onPress={() => window.open(props.url, "_blank", "noopener,noreferrer")}
-      >
-        {props.action}
-      </Button>
+      <Show when={props.url}>
+        {(url) => (
+          <Button
+            variant="text"
+            onPress={() => window.open(url(), "_blank", "noopener,noreferrer")}
+          >
+            {props.action}
+          </Button>
+        )}
+      </Show>
     </Notice>
   );
 }

@@ -1,4 +1,4 @@
-import { Trans } from "@lingui/solid/macro";
+import { Trans, useLingui } from "@lingui/solid/macro";
 import { Show } from "solid-js";
 import { styled } from "styled-system/jsx";
 
@@ -9,6 +9,7 @@ import { A, useNavigate, useParams } from "@revolt/routing";
 import { Button } from "@revolt/ui";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
+import { useE7Config } from "../../../../src/interface/E7Config";
 import { FlowTitle } from "./Flow";
 import { setFlowCheckEmail } from "./FlowCheck";
 import { Fields, Form } from "./Form";
@@ -31,6 +32,9 @@ const BackAction = styled("div", {
  * Reassurance shown while typing an email address to sign up with
  */
 function EmailPrivacyHint() {
+  // e7: the privacy policy is the instance's own (GET /e7/config links.privacy)
+  const { link } = useE7Config();
+
   return (
     <>
       <Symbol size={20}>lock</Symbol>
@@ -44,14 +48,19 @@ function EmailPrivacyHint() {
             you're ever locked out. We'll never sell it or send you spam.
           </Trans>
         </p>
-        <a
-          href="https://stoat.chat/privacy"
-          target="_blank"
-          rel="noopener noreferrer"
-          tabIndex={-1} // redundant for kb nav -> another link in footer
-        >
-          <Trans>Privacy policy</Trans>
-        </a>
+        <Show when={link("privacy")}>
+          {(url) => (
+            <a
+              href={url()}
+              target="_blank"
+              rel="noopener noreferrer"
+              tabIndex={-1} // redundant for kb nav -> another link in footer
+              data-e7-privacy
+            >
+              <Trans>Privacy policy</Trans>
+            </a>
+          )}
+        </Show>
       </div>
     </>
   );
@@ -67,6 +76,12 @@ export default function FlowCreate() {
   const modals = useModals();
   const { login } = useClientLifecycle();
   const { config, isStoat } = useInstance();
+  const { t } = useLingui();
+  // e7: platform name + privacy policy of this instance (GET /e7/config)
+  const { brandName, link } = useE7Config();
+  // the privacy hint is only honest when the policy it links to is this
+  // instance's: Stoat's policy covers stoat.chat, ours covers us
+  const showPrivacyHint = () => isStoat || !!link("privacy");
 
   /**
    * Create an account
@@ -99,13 +114,14 @@ export default function FlowCreate() {
       <FlowTitle
         subtitle={<Trans>Set up your account and make yourself at home.</Trans>}
       >
-        <Trans>Join Stoat</Trans>
+        {t`Join ${brandName()}`}
       </FlowTitle>
       <Form onSubmit={create} captcha={config.features.captcha.key}>
         <Fields
           fields={[
-            // Stoat's privacy policy doesn't cover third party instances
-            isStoat ? { field: "email", hint: <EmailPrivacyHint /> } : "email",
+            showPrivacyHint()
+              ? { field: "email", hint: <EmailPrivacyHint /> }
+              : "email",
             "new-password",
           ]}
         />
@@ -134,7 +150,7 @@ export default function FlowCreate() {
             cursor: "pointer",
           }}
           onClick={() => {
-            setFlowCheckEmail("insert@stoat.chat");
+            setFlowCheckEmail("insert@example.com");
             navigate("/login/check", { replace: true });
           }}
         >
