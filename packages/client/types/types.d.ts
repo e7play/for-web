@@ -101,6 +101,13 @@ declare module "solid-js" {
               aria?: undefined;
             }
         );
+        /**
+         * e7: mesh member management card (kick / ban / unban); opened by a click like userCard.
+         */
+        meshCard?: {
+          channelId: string;
+          userId: string;
+        };
         userCard?: {
           /**
            * User to display

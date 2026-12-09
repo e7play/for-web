@@ -57,6 +57,7 @@ export {
   SnackbarContext,
   SnackbarController,
   SnackbarProvider,
+  getSnackbar,
   useSnackbar,
 } from "./Snackbar";
 export { Switch } from "./Switch";

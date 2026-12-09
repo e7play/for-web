@@ -1,10 +1,10 @@
 import type { Accessor, JSX, Setter } from "solid-js";
 import {
-  Show,
   createContext,
   createSignal,
   onCleanup,
   onMount,
+  Show,
   useContext,
 } from "solid-js";
 import { Portal } from "solid-js/web";
@@ -122,9 +122,22 @@ type ProviderProps = {
  * :root { --snackbar-offset-bottom: 80px; }
  * ```
  */
+/**
+ * e7: the mounted app's controller, for code that lives outside the component tree
+ * (the mesh sidecar session in interface/channels/MeshBridge). Undefined before mount.
+ */
+let appController: SnackbarController | undefined;
+export function getSnackbar(): SnackbarController | undefined {
+  return appController;
+}
+
 export function SnackbarProvider(props: ProviderProps) {
   // eslint-disable-next-line solid/reactivity
   props.controller._err = useError();
+  appController = props.controller;
+  onCleanup(() => {
+    if (appController === props.controller) appController = undefined;
+  });
 
   return (
     // eslint-disable-next-line solid/reactivity

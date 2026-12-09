@@ -103,6 +103,18 @@ export function floating(element: HTMLElement, accessor: Accessor<Props>) {
       }
     }
 
+    // e7: the mesh member card toggles exactly like the user card.
+    if (target === "meshCard" && config.meshCard) {
+      if (current?.meshCard) {
+        setShow(undefined);
+      } else if (!current) {
+        setShow({ meshCard: config.meshCard });
+      } else {
+        setShow(undefined);
+        setShow({ meshCard: config.meshCard });
+      }
+    }
+
     if (target === "tooltip" && config.tooltip) {
       if (current?.tooltip) {
         if (desiredState !== true) {
@@ -137,7 +149,8 @@ export function floating(element: HTMLElement, accessor: Accessor<Props>) {
    */
   function onClick() {
     // TODO: handle shift+click for mention
-    trigger("userCard");
+    if (accessor().meshCard) trigger("meshCard");
+    else trigger("userCard");
   }
 
   /**
@@ -211,9 +224,10 @@ export function floating(element: HTMLElement, accessor: Accessor<Props>) {
 
   createEffect(
     on(
-      () => accessor().userCard,
-      (userCard) => {
-        if (userCard) {
+      // e7: meshCard is opened by a click too
+      [() => accessor().userCard, () => accessor().meshCard],
+      ([userCard, meshCard]) => {
+        if (userCard || meshCard) {
           element.style.cursor = "pointer";
           element.style.userSelect = "none";
           element.addEventListener("click", onClick);

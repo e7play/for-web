@@ -210,7 +210,10 @@ type ServerMessage =
   | {
       type: "UserSlowmodes";
       slowmodes: UserSlowmodes[];
-    };
+    }
+  // e7: mesh channel events (see interface/channels/MeshBridge, which registers the handler)
+  | { type: "MeshNetworkReset"; channel: string }
+  | { type: "MeshMembershipEnded"; channel: string; banned: boolean };
 
 /**
  * Entitlement the user holds
@@ -1110,5 +1113,30 @@ export async function handleEvent(
       client.emit("userSlowmodes");
       break;
     }
+    // e7: the mesh session is module-level state in MeshBridge; it decides what to do.
+    case "MeshNetworkReset":
+    case "MeshMembershipEnded": {
+      meshEventHandler?.(client, event);
+      break;
+    }
   }
+}
+
+/**
+ * e7: receiver of the mesh channel events. Registered by MeshBridge when it loads (it is
+ * always part of the app bundle), so this module needs no dependency on it.
+ */
+export let meshEventHandler:
+  | ((
+      client: Client,
+      event:
+        | { type: "MeshNetworkReset"; channel: string }
+        | { type: "MeshMembershipEnded"; channel: string; banned: boolean },
+    ) => void)
+  | undefined;
+
+export function setMeshEventHandler(
+  handler: NonNullable<typeof meshEventHandler>,
+) {
+  meshEventHandler = handler;
 }

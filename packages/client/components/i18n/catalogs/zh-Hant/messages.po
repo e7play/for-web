@@ -4510,3 +4510,89 @@ msgstr ""
 #: components/i18n/errors.tsx
 msgid "Your user has already been created? Try logging in again or refreshing the app."
 msgstr ""
+
+
+#. placeholder {0}: minutes / 60 / 24
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "{0} days"
+msgstr "{0} 天"
+
+#. placeholder {0}: minutes / 60
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "{0} hours"
+msgstr "{0} 小时"
+
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "{minutes} minutes"
+msgstr "{minutes} 分钟"
+
+#: src/interface/channels/MeshBridge.tsx
+msgid "A moderator removed you from this channel's mesh network"
+msgstr "你已被管理员移出此频道的组网"
+
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "Ban from joining"
+msgstr "禁止加入"
+
+#: src/interface/channels/MeshMemberCard.tsx
+#: src/interface/channels/text/MemberSidebar.tsx
+msgid "Banned"
+msgstr "已禁止"
+
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "Banned from joining permanently"
+msgstr "已被永久禁止加入"
+
+#. placeholder {0}: new Date(member()!.banned_until!).toLocaleString()
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "Banned from joining until {0}"
+msgstr "禁止加入至 {0}"
+
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "EasyTier channels share one secret: cutting a connected member reconnects everyone else within about 30 seconds."
+msgstr "EasyTier 频道共用一个密钥：断开在线成员会让其他成员在约 30 秒内自动重连。"
+
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "Kick from mesh"
+msgstr "踢出组网"
+
+#. placeholder {0}: banLabel(confirming()!.minutes ?? 0)
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "Kick this member off the network and stop them from joining again for {0}?"
+msgstr "将此成员踢出组网，并禁止其加入，为期 {0}？"
+
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "Kick this member off the network? They can join again right away."
+msgstr "将此成员踢出组网？对方可以立即重新加入。"
+
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "Lift the ban"
+msgstr "解除禁止"
+
+#: src/interface/channels/MeshBridge.tsx
+msgid "Mesh networking is no longer enabled on this channel"
+msgstr "此频道已关闭组网"
+
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "Not in the mesh network"
+msgstr "尚未加入组网"
+
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "Permanent"
+msgstr "永久"
+
+#: src/interface/channels/MeshBridge.tsx
+msgid "Removed from this channel's mesh network"
+msgstr "你已被移出此频道的组网"
+
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "View profile"
+msgstr "查看资料"
+
+#: src/interface/channels/MeshBridge.tsx
+msgid "You are banned from this channel's mesh network"
+msgstr "你已被禁止加入此频道的组网"
+
+#: src/interface/channels/MeshBridge.tsx
+msgid "You are no longer a member of this server"
+msgstr "你已不在该服务器"

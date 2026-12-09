@@ -23,6 +23,8 @@ import { ActionSheet, dismissFloatingElements } from ".";
 import { AutoComplete } from "./AutoComplete";
 import { TooltipBase } from "./Tooltip";
 import { UserCard } from "./UserCard";
+// e7: mesh member management card
+import { MeshMemberCard } from "../../../../src/interface/channels/MeshMemberCard";
 
 /**
  * Render the actual floating elements
@@ -106,7 +108,7 @@ function Floating(props: FloatingElement & { mouseX: number; mouseY: number }) {
 
     if (current.tooltip) {
       return current.tooltip.placement;
-    } else if (current.userCard) {
+    } else if (current.userCard || current.meshCard) {
       return "right-start";
     } else if (current.contextMenu) {
       return "right-start";
@@ -159,13 +161,22 @@ function Floating(props: FloatingElement & { mouseX: number; mouseY: number }) {
   function onMouseDown(e: PointerEvent) {
     if (!e.defaultPrevented) {
       const currentlyShown = props.show();
-      if (!currentlyShown?.contextMenu && !currentlyShown?.userCard) return;
+      if (
+        !currentlyShown?.contextMenu &&
+        !currentlyShown?.userCard &&
+        !currentlyShown?.meshCard
+      )
+        return;
 
       props.hide();
     }
   }
 
-  if (props.config().contextMenu || props.config().userCard) {
+  if (
+    props.config().contextMenu ||
+    props.config().userCard ||
+    props.config().meshCard
+  ) {
     onMount(() => document.addEventListener("pointerdown", onMouseDown));
     onCleanup(() => document.removeEventListener("pointerdown", onMouseDown));
   }
@@ -200,7 +211,8 @@ function Floating(props: FloatingElement & { mouseX: number; mouseY: number }) {
             position: position.strategy,
             top: `${position.y ?? 0}px`,
             left: `${position.x ?? 0}px`,
-            "z-index": props.show()?.userCard ? "99" : "999",
+            "z-index":
+              props.show()?.userCard || props.show()?.meshCard ? "99" : "999",
           }}
         >
           <Switch>
@@ -218,6 +230,13 @@ function Floating(props: FloatingElement & { mouseX: number; mouseY: number }) {
                 user={props.show()!.userCard!.user}
                 member={props.show()!.userCard!.member}
                 bot={props.show()!.userCard!.bot}
+                onClose={props.hide}
+              />
+            </Match>
+            <Match when={props.show()?.meshCard}>
+              <MeshMemberCard
+                channelId={props.show()!.meshCard!.channelId}
+                userId={props.show()!.meshCard!.userId}
                 onClose={props.hide}
               />
             </Match>

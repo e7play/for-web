@@ -1,4 +1,14 @@
-import { createEffect, createMemo, For, Match, on, onCleanup, Show, Switch } from "solid-js";
+import {
+  type JSX,
+  createEffect,
+  createMemo,
+  For,
+  Match,
+  on,
+  onCleanup,
+  Show,
+  Switch,
+} from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 import { VirtualContainer } from "@minht11/solid-virtual-container";
@@ -24,7 +34,13 @@ import {
 } from "@revolt/ui";
 
 import { CopyIpButton } from "../CopyIpButton";
-import { ensureMeshInfo, loadMeshInfo, meshFor, stateLabel, type Http, type MeshMemberView } from "../MeshBridge";
+import {
+  type Http,
+  type MeshMemberView,
+  ensureMeshInfo,
+  loadMeshInfo,
+  meshFor,
+} from "../MeshBridge";
 
 interface Props {
   /**
@@ -277,19 +293,12 @@ export function GroupMemberSidebar(props: Props) {
 }
 
 /**
- * e7: mesh member state as shown in the sidebar (same wording as the mesh dialog).
- * "joined" = the member fetched their join bundle but has not reported a connection yet.
- */
-type Translator = ReturnType<typeof useLingui>["t"];
-const memberStateLabel = (t: Translator, state: string) =>
-  state === "online"
-    ? stateLabel("online")
-    : state === "connecting" || state === "joined"
-      ? stateLabel("connecting")
-      : t`Offline`;
-
-/**
- * e7: members of the current channel's mesh network — who is on it and at which virtual IP.
+ * e7: members of the current channel's mesh network — who is on it.
+ * A row shows the name only (the sidebar is too narrow for name + state + address): the
+ * virtual IP sits on the copy button instead (tooltip names it, click copies it). Members
+ * without a live connection are greyed out and have no button; banned ones (managers see
+ * them) carry a small "banned" tag. Clicking a row opens the member management card
+ * (MeshMemberCard: kick / ban / unban for managers, info for everyone else).
  * Rendered only for active mesh channels; the list is refreshed every 30 s while mounted.
  */
 function MeshMembersSection(props: { channel: Channel }) {
@@ -305,8 +314,9 @@ function MeshMembersSection(props: { channel: Channel }) {
         ? client().serverMembers.get(props.channel.serverId + userId)
         : undefined,
     );
-  // Offline members have no live address: greyed out, nothing to copy.
-  const online = (m: MeshMemberView) => m.state !== "offline";
+  // Offline / banned members have no live address: greyed out, nothing to copy.
+  const online = (m: MeshMemberView) =>
+    m.state !== "offline" && m.state !== "banned";
 
   // Load now and refresh every 30 s while mounted; re-runs (old timer stopped) when the
   // reused sidebar moves to another channel.
@@ -316,7 +326,10 @@ function MeshMembersSection(props: { channel: Channel }) {
       (id) => {
         const http = api();
         void loadMeshInfo(id, http);
-        const timer = window.setInterval(() => void loadMeshInfo(id, http), 30000);
+        const timer = window.setInterval(
+          () => void loadMeshInfo(id, http),
+          30000,
+        );
         onCleanup(() => window.clearInterval(timer));
       },
     ),
@@ -338,6 +351,9 @@ function MeshMembersSection(props: { channel: Channel }) {
             data-e7-mesh-member={m.user_id}
             data-state={m.state}
             style={{ opacity: online(m) ? 1 : 0.55 }}
+            use:floating={{
+              meshCard: { channelId: props.channel.id, userId: m.user_id },
+            }}
           >
             <MenuButton
               size="normal"
@@ -359,19 +375,8 @@ function MeshMembersSection(props: { channel: Channel }) {
                     colour={user(m.user_id).colour!}
                   />
                 </OverflowingText>
-                <span
-                  style={{
-                    color: "var(--md-sys-color-on-surface-variant)",
-                    "font-size": "12px",
-                    "white-space": "nowrap",
-                  }}
-                >
-                  {memberStateLabel(t, m.state)}
-                </span>
-                <Show when={online(m)}>
-                  <span data-e7-mesh-ip style={{ "font-size": "12px", "white-space": "nowrap" }}>
-                    {m.virtual_ip || "—"}
-                  </span>
+                <Show when={m.state === "banned"}>
+                  <span style={BannedTag}>{t`Banned`}</span>
                 </Show>
                 <Show when={online(m) && m.virtual_ip}>
                   <CopyIpButton ip={m.virtual_ip!} />
@@ -384,6 +389,17 @@ function MeshMembersSection(props: { channel: Channel }) {
     </div>
   );
 }
+
+/** "Banned" tag on a mesh member row (managers only see banned rows at all). */
+const BannedTag: JSX.CSSProperties = {
+  "font-size": "10px",
+  "line-height": "15px",
+  padding: "0 5px",
+  "border-radius": "999px",
+  "white-space": "nowrap",
+  color: "var(--md-sys-color-on-error-container)",
+  background: "var(--md-sys-color-error-container)",
+};
 
 /**
  * Container styles
