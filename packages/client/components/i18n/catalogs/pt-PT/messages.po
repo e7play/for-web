@@ -42,10 +42,19 @@ msgstr "dddd [às] LT"
 msgid "(changes are being saved…)"
 msgstr "(alterações estão a ser guardadas...)"
 
+#: src/interface/settings/mesh/MeshSettings.tsx
+msgid "(no log yet)"
+msgstr ""
+
 #. placeholder {0}: props.count
 #: components/ui/components/features/messaging/elements/BlockedMessage.tsx
 msgid "{0, plural, one {# blocked message} other {# blocked messages}}"
 msgstr "{0, plural, one {# mensagem bloqueada} other {# mensagens bloqueadas}}"
+
+#. placeholder {0}: hidden()
+#: src/interface/navigation/channels/ViewAsBanner.tsx
+msgid "{0, plural, one {# channel you can't access isn't included, so this may not be a full picture} other {# channels you can't access aren't included, so this may not be a full picture}}"
+msgstr ""
 
 #~ msgid "{0, plural, one {# Member} other {# Members}}"
 #~ msgstr ""
@@ -76,6 +85,11 @@ msgstr "{0} mudou a descrição do canal"
 msgid "{0} changed the channel icon"
 msgstr "{0} mudou o ícone do canal"
 
+#. placeholder {0}: minutes / 60 / 24
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "{0} days"
+msgstr ""
+
 #. placeholder {0}: name(held)
 #. placeholder {0}: name(id)
 #: src/interface/navigation/servers/railDrag.ts
@@ -91,6 +105,11 @@ msgstr "{0} espaços de emoji restantes"
 #: src/interface/channels/text/Composition.tsx
 msgid "{0} files exceed the maximum size limit of {maxSizeFormatted} and were not uploaded."
 msgstr "Os ficheiros {0} ultrapassam o tamanho máximo de {maxSizeFormatted} e não foram submetidos."
+
+#. placeholder {0}: minutes / 60
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "{0} hours"
+msgstr ""
 
 #. placeholder {0}: name(id)
 #: src/interface/navigation/servers/railDrag.ts
@@ -182,12 +201,22 @@ msgstr "{0} foi removido por {1}"
 msgid "{0} will not be able to interact with the server until the timeout expires."
 msgstr ""
 
+#. placeholder {0}: brandName()
+#: components/app/interface/settings/user/Native.tsx
+msgid "{0} will start in the system tray."
+msgstr ""
+
 #. placeholder {0}: page() * itemsPerPage() + 1
 #. placeholder {1}: Math.min( props.itemCount!, page() * itemsPerPage() + itemsPerPage(), )
 #. placeholder {2}: props.itemCount
 #: components/ui/components/design/DataTable.tsx
 msgid "{0}-{1} of {2}"
 msgstr "{0}‐{1} de {2}"
+
+#. placeholder {0}: isStoat ? "Stoat" : brandName()
+#: components/auth/src/AppUpsell.tsx
+msgid "{0}, right on <0>your desktop.</0>"
+msgstr ""
 
 #. placeholder {0}: props.member.displayName
 #: components/modal/modals/UserProfileRoles.tsx
@@ -212,6 +241,10 @@ msgstr ""
 
 #~ msgid "{m} minutes"
 #~ msgstr ""
+
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "{minutes} minutes"
+msgstr ""
 
 #~ msgid "{sec} seconds"
 #~ msgstr ""
@@ -351,6 +384,10 @@ msgstr "24 horas"
 #~ msgid "7 days"
 #~ msgstr ""
 
+#: src/interface/channels/MeshBridge.tsx
+msgid "A moderator removed you from this channel's mesh network"
+msgstr ""
+
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx
 msgid "Able to access channels on this server"
 msgstr "Pode aceder aos canais neste servidor"
@@ -373,6 +410,10 @@ msgstr "Aceitar"
 #: components/app/menus/UserContextMenu.tsx
 msgid "Accept friend request"
 msgstr "Aceitar pedido de amizade"
+
+#: components/app/interface/settings/UserSettings.tsx
+msgid "Accessibility"
+msgstr ""
 
 #: components/modal/modals/PolicyChange.tsx
 msgid "Acknowledge"
@@ -439,6 +480,10 @@ msgstr "Avançado"
 #~ msgid "Affects all roles and users"
 #~ msgstr "Afeta todos cargos e utilizadores"
 
+#: components/app/interface/settings/user/_FooterCards.tsx
+msgid "AGPL-3.0 · © Stoat contributors"
+msgstr ""
+
 #: src/interface/Friends.tsx
 msgid "All"
 msgstr "Todos"
@@ -491,6 +536,10 @@ msgstr ""
 #: components/app/interface/settings/user/voice/ScreenShareOptions.tsx
 msgid "Always Ask for Screen Share Quality"
 msgstr "Perguntar sempre sobre a qualidade da transmissão"
+
+#: components/app/interface/settings/user/Accessibility.tsx
+msgid "Always show Send Message button"
+msgstr ""
 
 #: components/app/interface/settings/user/Language.tsx
 msgid "American (MM/DD/YYYY)"
@@ -592,12 +641,17 @@ msgstr "Emblemas"
 
 #: components/modal/modals/BanMember.tsx
 #: components/modal/modals/BanNonMember.tsx
+#: src/interface/channels/MeshMemberCard.tsx
 msgid "Ban"
 msgstr "Banir"
 
 #: components/modal/modals/ReportContent.tsx
 msgid "Ban evasion"
 msgstr "Evasão de banimento"
+
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "Ban from joining"
+msgstr ""
 
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx
 msgid "Ban lower-ranking members from the server"
@@ -622,6 +676,20 @@ msgstr "Banir utilizador"
 #: components/modal/modals/BanNonMember.tsx
 msgid "Ban User"
 msgstr "Banir Utilizador"
+
+#: src/interface/channels/MeshMemberCard.tsx
+#: src/interface/channels/text/MemberSidebar.tsx
+msgid "Banned"
+msgstr ""
+
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "Banned from joining permanently"
+msgstr ""
+
+#. placeholder {0}: new Date(member()!.banned_until!).toLocaleString()
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "Banned from joining until {0}"
+msgstr ""
 
 #: components/app/interface/settings/server/Overview.tsx
 #: components/app/interface/settings/user/profile/UserProfileEditor.tsx
@@ -673,7 +741,7 @@ msgstr "Ocupado"
 #~ msgid "By creating this bot, you agree to the <0>Acceptable Use Policy</0>."
 #~ msgstr "Ao criares este bot, estás a concordar com a <0>Política de Uso Aceitável</0>."
 
-#: components/modal/modals/CreateBot.tsx
+#: components/modal/modals/GuidelinesNotice.tsx
 msgid "By creating this bot, you agree to the <0>Community Guidelines</0>."
 msgstr ""
 
@@ -681,7 +749,7 @@ msgstr ""
 #~ msgid "By creating this server, you agree to the <0>Acceptable Use Policy</0>."
 #~ msgstr "Ao criares este servidor, estás a concordar com a <0>Política de Uso Aceitável</0>."
 
-#: components/modal/modals/CreateServer.tsx
+#: components/modal/modals/GuidelinesNotice.tsx
 msgid "By creating this server, you agree to the <0>Community Guidelines</0>."
 msgstr ""
 
@@ -706,6 +774,7 @@ msgstr ""
 #: components/modal/modals/AvatarRadius.tsx
 #: components/modal/modals/BanMember.tsx
 #: components/modal/modals/BanNonMember.tsx
+#: components/modal/modals/CreateInvite.tsx
 #: components/modal/modals/CropProcess.tsx
 #: components/modal/modals/DeleteBot.tsx
 #: components/modal/modals/DeleteCategory.tsx
@@ -734,6 +803,8 @@ msgstr ""
 #: components/modal/modals/SignOutSessions.tsx
 #: components/modal/modals/TimeoutMember.tsx
 #: components/modal/modals/TransferGroup.tsx
+#: components/modal/modals/ViewAsRole.tsx
+#: src/interface/channels/MeshMemberCard.tsx
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -810,6 +881,10 @@ msgstr "Alterar o próprio avatar"
 msgid "Change own nickname"
 msgstr "Alterar o próprio pseudónimo"
 
+#: src/interface/navigation/channels/ViewAsBanner.tsx
+msgid "Change roles"
+msgstr ""
+
 #: components/app/interface/settings/user/bots/ViewBot.tsx
 msgid "Change this bot's username"
 msgstr "Altera o nome deste bot"
@@ -828,6 +903,10 @@ msgstr "Alterar o seu perfil por servidor"
 
 #~ msgid "Changelog"
 #~ msgstr "Histórico de alterações"
+
+#: components/app/interface/settings/user/_FooterCards.tsx
+msgid "Changes made to this instance are also published under AGPL-3.0."
+msgstr ""
 
 #: components/app/interface/settings/channel/Overview.tsx
 msgid "Channel Description"
@@ -858,6 +937,7 @@ msgstr "Modo lento em canal"
 msgid "Channels"
 msgstr "Canais"
 
+#: components/app/interface/settings/user/Accessibility.tsx
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx
 msgid "Chat Input"
 msgstr "Campo de texto do chat"
@@ -874,9 +954,20 @@ msgstr ""
 #~ msgid "Check your mail!"
 #~ msgstr "Verifica o teu e-mail!"
 
-#: components/auth/src/flows/FlowConfirmReset.tsx
-msgid "Choose a new password for your Stoat account."
+#: components/app/interface/settings/channel/Mesh.tsx
+#: components/modal/modals/CreateChannel.tsx
+#: src/interface/channels/MeshBridge.tsx
+msgid "China"
 msgstr ""
+
+#. placeholder {0}: brandName()
+#: components/auth/src/flows/FlowConfirmReset.tsx
+msgid "Choose a new password for your {0} account."
+msgstr ""
+
+#: components/auth/src/flows/FlowConfirmReset.tsx
+#~ msgid "Choose a new password for your Stoat account."
+#~ msgstr ""
 
 #: components/auth/src/flows/FlowLogin.tsx
 msgid "Choose a username"
@@ -981,6 +1072,15 @@ msgstr ""
 msgid "Coming soon! 👀"
 msgstr "Brevemente! 👀"
 
+#: components/modal/modals/CreateChannel.tsx
+#: src/interface/settings/mesh/MeshSettings.tsx
+msgid "Community"
+msgstr ""
+
+#: components/app/interface/settings/channel/Mesh.tsx
+msgid "Community node"
+msgstr ""
+
 #: components/app/interface/settings/user/Account.tsx
 msgid "Configure a way to get back into your account in case your 2FA is lost"
 msgstr "Configure um meio de recuperar a sua conta caso perca a A2F"
@@ -1012,8 +1112,13 @@ msgid "Connected"
 msgstr "Conectado"
 
 #: components/ui/components/features/voice/callCard/VoiceCallCardStatus.tsx
+#: src/interface/channels/MeshBridge.tsx
 msgid "Connecting"
 msgstr "A conectar"
+
+#: src/interface/channels/MeshBridge.tsx
+msgid "Connecting…"
+msgstr ""
 
 #. placeholder {0}: props.discoverable instanceof Bot ? "bot" : "server"
 #: components/app/interface/settings/shared/Discoverable.tsx
@@ -1044,6 +1149,10 @@ msgstr "Contribui para uma linguagem"
 #: src/interface/navigation/channels/HomeSidebar.tsx
 msgid "Conversations"
 msgstr "Conversas"
+
+#: src/interface/channels/CopyIpButton.tsx
+msgid "Copied"
+msgstr ""
 
 #: components/app/menus/MessageContextMenu.tsx
 msgid "Copied file to clipboard"
@@ -1079,6 +1188,10 @@ msgstr ""
 #: components/app/interface/settings/user/bots/ViewBot.tsx
 msgid "Copy Invite URL"
 msgstr "Copiar URL de convite"
+
+#: src/interface/channels/CopyIpButton.tsx
+msgid "Copy IP"
+msgstr ""
 
 #: components/app/menus/ChannelContextMenu.tsx
 #: components/app/menus/MessageContextMenu.tsx
@@ -1148,6 +1261,7 @@ msgstr ""
 #: components/modal/modals/CreateCategory.tsx
 #: components/modal/modals/CreateChannel.tsx
 #: components/modal/modals/CreateGroup.tsx
+#: components/modal/modals/CreateInvite.tsx
 #: components/modal/modals/CreateRole.tsx
 #: components/modal/modals/CreateServer.tsx
 #: components/modal/modals/CreateWebhook.tsx
@@ -1477,7 +1591,17 @@ msgstr "Desativar senha de uso singular"
 msgid "Disabled"
 msgstr "Desactivado"
 
+#: src/interface/channels/MeshBridge.tsx
+msgid "Disconnect"
+msgstr ""
+
+#. placeholder {0}: elsewhereName()
+#: src/interface/channels/MeshBridge.tsx
+msgid "Disconnect from #{0} and join this channel"
+msgstr ""
+
 #: components/ui/components/features/voice/callCard/VoiceCallCardStatus.tsx
+#: src/interface/channels/MeshBridge.tsx
 msgid "Disconnected"
 msgstr "Desconectado(a)"
 
@@ -1529,17 +1653,27 @@ msgstr "Não apagar mensagens"
 msgid "Don't notify others that you've left"
 msgstr "Nao notificar outros que sais-te"
 
+#: components/app/interface/settings/user/Accessibility.tsx
+msgid "Don't play GIFs automatically"
+msgstr ""
+
 #: src/AndroidNag.tsx
 msgid "Don't show this again"
 msgstr "Não mostrar novamente"
 
 #: components/app/interface/settings/UserSettings.tsx
-msgid "Donate"
-msgstr "Doar"
+#~ msgid "Donate"
+#~ msgstr "Doar"
+
+#. placeholder {0}: operatorName()
+#: components/app/interface/settings/UserSettings.tsx
+#: src/interface/Home.tsx
+msgid "Donate to {0}"
+msgstr ""
 
 #: src/interface/Home.tsx
-msgid "Donate to Stoat"
-msgstr "Doar ao Stoat"
+#~ msgid "Donate to Stoat"
+#~ msgstr "Doar ao Stoat"
 
 #: components/ui/components/features/profiles/ProfileBadges.tsx
 msgid "Donated to Stoat"
@@ -1553,8 +1687,16 @@ msgstr "Feito"
 msgid "Double-click a voice channel in the channel list to join it straight away."
 msgstr ""
 
+#: src/interface/settings/mesh/MeshSettings.tsx
+msgid "Download and verify runtime"
+msgstr ""
+
 #: components/auth/src/AppUpsell.tsx
 msgid "Download for desktop"
+msgstr ""
+
+#: src/interface/settings/mesh/MeshSettings.tsx
+msgid "Downloading / verifying…"
 msgstr ""
 
 #: components/modal/modals/ReportContent.tsx
@@ -1563,6 +1705,10 @@ msgstr "Drogas ou bens ilegais"
 
 #: components/modal/modals/TimeoutMember.tsx
 msgid "Duration"
+msgstr ""
+
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "EasyTier channels share one secret: cutting a connected member reconnects everyone else within about 30 seconds."
 msgstr ""
 
 #. placeholder {0}: props.member.displayName
@@ -1638,6 +1784,10 @@ msgstr "Efetivo(a)"
 msgid "Email"
 msgstr "E-mail"
 
+#: components/app/interface/settings/user/Accessibility.tsx
+msgid "Embedded GIFs will only play when the mouse hovers over them or in the image modal."
+msgstr ""
+
 #: components/app/interface/settings/server/emojis/EmojiList.tsx
 msgid "Emoji"
 msgstr ""
@@ -1670,6 +1820,10 @@ msgstr "Activar notificações de 'desktop'"
 #: components/app/interface/settings/user/notifications/Notifications.tsx
 msgid "Enable Push Notifications"
 msgstr "Activar notificações"
+
+#: components/app/interface/settings/channel/Mesh.tsx
+msgid "Enable the mesh network for this channel"
+msgstr ""
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx
 msgid "Enable transparency glass/blur effects (slow on older machines)"
@@ -1730,12 +1884,24 @@ msgstr "Insere o teu código de convite."
 msgid "Enter your preferred username."
 msgstr "Introduz o teu nome de utilizador preferido."
 
+#: src/interface/channels/MeshBridge.tsx
+msgid "Error"
+msgstr ""
+
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsOverview.tsx
 #: components/app/interface/settings/ChannelSettings.tsx
 #: components/app/interface/settings/server/roles/ServerRoleOverview.tsx
 #: components/app/interface/settings/ServerSettings.tsx
 msgid "Everyone"
 msgstr "Todos"
+
+#: components/modal/modals/CreateInvite.tsx
+msgid "Expire After"
+msgstr ""
+
+#: components/app/interface/settings/server/invites/ListServerInvites.tsx
+msgid "Expires"
+msgstr ""
 
 #: components/modal/modals/LinkWarning.tsx
 msgid "External links can be dangerous!"
@@ -1769,6 +1935,11 @@ msgstr "Falhou o envio"
 msgid "Failed to verify!"
 msgstr "Falha ao verificar!"
 
+#. placeholder {0}: r.error
+#: src/interface/settings/mesh/MeshSettings.tsx
+msgid "Failed: {0}"
+msgstr ""
+
 #: components/app/menus/EmojiContextMenu.tsx
 msgid "Favourite emoji"
 msgstr ""
@@ -1785,8 +1956,12 @@ msgstr ""
 
 #: components/app/interface/settings/user/Feedback.tsx
 #: components/app/interface/settings/UserSettings.tsx
-msgid "Feedback"
-msgstr "Comentários"
+#~ msgid "Feedback"
+#~ msgstr "Comentários"
+
+#: src/interface/channels/MeshBridge.tsx
+msgid "Fetching join details"
+msgstr ""
 
 #. placeholder {0}: humanFileSize(local.maxSize)
 #: components/ui/components/utils/Form2.tsx
@@ -1839,6 +2014,10 @@ msgstr "Por 3 horas"
 #: components/app/menus/shared/NotificationContextMenu.tsx
 msgid "For 8 hours"
 msgstr "Por 8 horas"
+
+#: components/app/interface/settings/user/Native.tsx
+msgid "for Desktop"
+msgstr ""
 
 #: components/auth/src/flows/FlowLogin.tsx
 msgid "Forgot password?"
@@ -1907,8 +2086,14 @@ msgid "GIFs are now powered by Gifbox"
 msgstr "GIFs agora funcionam através do GIFbox"
 
 #: src/interface/Home.tsx
-msgid "Give feedback on Stoat"
-msgstr "Dá 'feedback' sobre o Stoat"
+#~ msgid "Give feedback on Stoat"
+#~ msgstr "Dá 'feedback' sobre o Stoat"
+
+#. placeholder {0}: operatorName()
+#: components/app/interface/settings/UserSettings.tsx
+#: src/interface/Home.tsx
+msgid "Give feedback to {0}"
+msgstr ""
 
 #: components/modal/modals/ReportContent.tsx
 msgid "Give us some detail"
@@ -2022,6 +2207,10 @@ msgstr "Eu confirmo que tenho, pelo menos, 18 anos."
 msgid "I understand the consequences"
 msgstr "Compreendo as consequências"
 
+#: src/interface/channels/MeshBridge.tsx
+msgid "I understand the risks, join the mesh network"
+msgstr ""
+
 #: components/app/interface/settings/user/bots/ViewBot.tsx
 msgid "ID copied to clipboard"
 msgstr "ID copiada para o 'clipboard'"
@@ -2032,6 +2221,10 @@ msgstr "ID copiada para o 'clipboard'"
 #: src/interface/navigation/servers/UserMenu.tsx
 msgid "Idle"
 msgstr "Ausente"
+
+#: components/app/interface/settings/user/Accessibility.tsx
+msgid "If disabled, the Send Message button will only appear on mobile"
+msgstr ""
 
 #: components/modal/modals/ReportContent.tsx
 msgid "Illegal hacking or cracking"
@@ -2056,13 +2249,22 @@ msgstr ""
 msgid "Input Volume"
 msgstr "Volume de entrada"
 
+#: src/interface/settings/mesh/MeshSettings.tsx
+msgid "Install / check runtime"
+msgstr ""
+
 #: src/Interface.tsx
 msgid "Install update"
 msgstr ""
 
+#. placeholder {0}: brandName()
 #: components/app/interface/settings/user/Native.tsx
-msgid "Instead of closing, Stoat will hide in your tray."
-msgstr "Em vez de fechar, o Stoat ficará na tabela de sistema."
+msgid "Instead of closing, {0} will hide in your tray."
+msgstr ""
+
+#: components/app/interface/settings/user/Native.tsx
+#~ msgid "Instead of closing, Stoat will hide in your tray."
+#~ msgstr "Em vez de fechar, o Stoat ficará na tabela de sistema."
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx
 msgid "Interface Font"
@@ -2118,6 +2320,11 @@ msgstr "'Standard' ISO (YYYY-MM-DD)"
 msgid "Join"
 msgstr "Juntar"
 
+#. placeholder {0}: brandName()
+#: components/auth/src/flows/FlowCreate.tsx
+msgid "Join {0}"
+msgstr ""
+
 #: components/modal/modals/JoinServer.tsx
 msgid "Join a server"
 msgstr "Juntar a um servidor"
@@ -2125,9 +2332,13 @@ msgstr "Juntar a um servidor"
 #~ msgid "Join call"
 #~ msgstr ""
 
-#: components/auth/src/flows/FlowCreate.tsx
-msgid "Join Stoat"
+#: src/interface/channels/MeshBridge.tsx
+msgid "Join mesh network"
 msgstr ""
+
+#: components/auth/src/flows/FlowCreate.tsx
+#~ msgid "Join Stoat"
+#~ msgstr ""
 
 #: components/app/interface/settings/user/Feedback.tsx
 #: src/interface/Home.tsx
@@ -2148,6 +2359,10 @@ msgstr ""
 msgid "Joined"
 msgstr "Juntado(a)"
 
+#: components/app/interface/settings/channel/Mesh.tsx
+msgid "Joins automatically when you enter this channel in the desktop app; asks before switching if another channel's network is active"
+msgstr ""
+
 #: components/ui/components/features/messaging/bars/JumpToBottom.tsx
 msgid "Jump to present"
 msgstr "Saltar para o presente"
@@ -2161,8 +2376,13 @@ msgid "Keep as is"
 msgstr "Manter como está"
 
 #: components/modal/modals/KickMember.tsx
+#: src/interface/channels/MeshMemberCard.tsx
 msgid "Kick"
 msgstr "Expulsar"
+
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "Kick from mesh"
+msgstr ""
 
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx
 msgid "Kick lower-ranking members from the server"
@@ -2180,6 +2400,15 @@ msgstr "Expulsar membro"
 msgid "Kick Members"
 msgstr "Expulsar membros"
 
+#. placeholder {0}: banLabel(confirming()!.minutes ?? 0)
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "Kick this member off the network and stop them from joining again for {0}?"
+msgstr ""
+
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "Kick this member off the network? They can join again right away."
+msgstr ""
+
 #: components/app/interface/settings/user/Sync.tsx
 #: components/app/interface/settings/UserSettings.tsx
 msgid "Language"
@@ -2193,17 +2422,26 @@ msgstr "Última sincronização"
 msgid "Latest"
 msgstr "Mais recentes"
 
+#. placeholder {0}: brandName()
 #: components/app/interface/settings/user/Native.tsx
-msgid "Launch Stoat when you log into your computer."
-msgstr "Iniciar Stoat ao iniciar sessão no computador."
+msgid "Launch {0} when you log into your computer."
+msgstr ""
+
+#: components/app/interface/settings/user/Native.tsx
+#~ msgid "Launch Stoat when you log into your computer."
+#~ msgstr "Iniciar Stoat ao iniciar sessão no computador."
 
 #: components/ui/components/features/messaging/composition/picker/GifPicker.tsx
 msgid "Learn more"
 msgstr "Mais informação"
 
 #: components/app/interface/settings/user/bots/MyBots.tsx
-msgid "Learn more about how to create bots on Stoat."
-msgstr "Aprende mais em como criar bots no Stoat."
+#~ msgid "Learn more about how to create bots on Stoat."
+#~ msgstr "Aprende mais em como criar bots no Stoat."
+
+#: components/app/interface/settings/user/bots/MyBots.tsx
+msgid "Learn more about how to create bots on this platform."
+msgstr ""
 
 #: components/modal/modals/DeleteChannel.tsx
 #: components/modal/modals/LeaveServer.tsx
@@ -2225,13 +2463,22 @@ msgstr "Sair do grupo"
 msgid "Leave server"
 msgstr "Sair do servidor"
 
+#. placeholder {0}: brandName()
 #: components/app/interface/settings/user/Native.tsx
-msgid "Let Stoat use its own custom titlebar."
-msgstr "Deixar o Stoat usar a sua própria janela de titulo."
+msgid "Let {0} use its own custom titlebar."
+msgstr ""
+
+#: components/app/interface/settings/user/Native.tsx
+#~ msgid "Let Stoat use its own custom titlebar."
+#~ msgstr "Deixar o Stoat usar a sua própria janela de titulo."
 
 #: src/interface/Home.tsx
 msgid "Let us know how we can improve our app by giving us feedback."
 msgstr "Diz-nos como podemos melhorar a nossa aplicação, deixando um comentário."
+
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "Lift the ban"
+msgstr ""
 
 #: components/app/interface/settings/server/roles/ServerRoleEditor.tsx
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx
@@ -2246,6 +2493,10 @@ msgstr "Ouvir"
 #: components/ui/components/features/messaging/elements/TextFile.tsx
 msgid "Load file ({0})"
 msgstr "Carregar ficheiro"
+
+#: src/interface/settings/mesh/MeshSettings.tsx
+msgid "Loading…"
+msgstr ""
 
 #: components/auth/src/AuthPage.tsx
 #: components/auth/src/flows/FlowLogin.tsx
@@ -2263,8 +2514,8 @@ msgstr ""
 msgid "Log in to pick up right where you left off."
 msgstr ""
 
+#: components/app/interface/settings/user/_FooterCards.tsx
 #: components/app/interface/settings/user/Sessions.tsx
-#: components/app/interface/settings/UserSettings.tsx
 msgid "Log Out"
 msgstr "Terminar sessão"
 
@@ -2361,6 +2612,10 @@ msgstr "Marcar este canal como adulto?"
 msgid "Masquerade"
 msgstr "Disfarce"
 
+#: components/modal/modals/CreateInvite.tsx
+msgid "Max Uses"
+msgstr ""
+
 #: components/ui/components/features/voice/callCard/VoiceCallCardActiveRoom.tsx
 msgid "Maximize call window"
 msgstr ""
@@ -2403,6 +2658,44 @@ msgstr "Menções"
 #: components/app/menus/shared/NotificationContextMenu.tsx
 msgid "Mentions Only"
 msgstr "Apenas menções"
+
+#: src/interface/channels/MeshBadge.tsx
+msgid "Mesh"
+msgstr ""
+
+#: src/interface/channels/MeshBridge.tsx
+msgid "Mesh channel"
+msgstr ""
+
+#: components/modal/modals/CreateChannel.tsx
+msgid "Mesh channel (members connect to the network when they enter this channel)"
+msgstr ""
+
+#: src/interface/channels/text/MemberSidebar.tsx
+msgid "Mesh members"
+msgstr ""
+
+#: components/modal/modals.tsx
+#: src/interface/channels/MeshBridge.tsx
+msgid "Mesh network"
+msgstr ""
+
+#: src/interface/settings/mesh/MeshSettings.tsx
+msgid "Mesh network status"
+msgstr ""
+
+#: components/app/interface/settings/channel/Mesh.tsx
+msgid "Mesh network turned off"
+msgstr ""
+
+#: src/interface/channels/MeshBridge.tsx
+msgid "Mesh networking is no longer enabled on this channel"
+msgstr ""
+
+#: components/app/interface/settings/channel/Mesh.tsx
+#: components/modal/modals/CreateChannel.tsx
+msgid "Mesh provider"
+msgstr ""
 
 #: components/app/menus/UserContextMenu.tsx
 msgid "Message"
@@ -2536,9 +2829,22 @@ msgstr "Os meus robôs"
 msgid "Name"
 msgstr "Nome"
 
+#: components/app/interface/settings/UserSettings.tsx
+msgid "Networking"
+msgstr ""
+
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx
 msgid "Neutral"
 msgstr "Neutro"
+
+#: components/app/interface/settings/server/invites/ListServerInvites.tsx
+#: components/modal/modals/CreateInvite.tsx
+msgid "Never"
+msgstr ""
+
+#: components/app/interface/settings/channel/Mesh.tsx
+msgid "Never joins automatically — join manually from the channel header each time"
+msgstr ""
 
 #: components/ui/components/features/messaging/elements/MessageDivider.tsx
 msgid "NEW"
@@ -2562,13 +2868,18 @@ msgstr "Novo nome"
 msgid "New Password"
 msgstr "Nova palavra-passe"
 
+#. placeholder {0}: brandName()
+#: components/auth/src/AuthPage.tsx
+msgid "New to {0}?"
+msgstr ""
+
 #: components/app/interface/channels/text/Message.tsx
 msgid "New to Stoat"
 msgstr "Novo no Stoat"
 
 #: components/auth/src/AuthPage.tsx
-msgid "New to Stoat?"
-msgstr ""
+#~ msgid "New to Stoat?"
+#~ msgstr ""
 
 #: components/app/interface/channels/text/Message.tsx
 msgid "New to the server"
@@ -2585,6 +2896,19 @@ msgstr "Alcunha"
 #: components/ui/components/features/messaging/composition/picker/GifPicker.tsx
 msgid "No GIFs found"
 msgstr "Não foram encontrados nenhuns GIFs"
+
+#: components/modal/modals/CreateInvite.tsx
+msgid "No limit"
+msgstr ""
+
+#: components/app/interface/settings/channel/Mesh.tsx
+#: components/modal/modals/CreateChannel.tsx
+msgid "No node is online for this combination"
+msgstr ""
+
+#: src/interface/settings/mesh/MeshSettings.tsx
+msgid "No node is online yet."
+msgstr ""
 
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsOverview.tsx
 msgid "No permissions set yet"
@@ -2606,6 +2930,11 @@ msgstr "Não foram configuradas nenhumas substituições."
 msgid "Nobody here right now!"
 msgstr "Não está ninguém aqui!"
 
+#: components/app/interface/settings/channel/Mesh.tsx
+#: components/modal/modals/CreateChannel.tsx
+msgid "Node region"
+msgstr ""
+
 #: components/app/menus/ServerContextMenu.tsx
 #: components/app/menus/shared/NotificationContextMenu.tsx
 msgid "None"
@@ -2615,10 +2944,19 @@ msgstr "Nenhuma"
 msgid "Normal"
 msgstr "Normal"
 
+#: src/interface/channels/MeshBridge.tsx
+msgid "Not connected"
+msgstr ""
+
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "Not in the mesh network"
+msgstr ""
+
 #: components/modal/modals/ReportContent.tsx
 msgid "Not of minimum age to use the platform"
 msgstr "Não tem idade mínima para utilizar a plataforma"
 
+#: components/app/interface/settings/user/Accessibility.tsx
 #: components/app/interface/settings/UserSettings.tsx
 #: components/app/menus/ServerContextMenu.tsx
 #: components/app/menus/shared/NotificationContextMenu.tsx
@@ -2629,9 +2967,18 @@ msgstr "Notificações"
 msgid "Off"
 msgstr "Desligado"
 
+#: components/modal/modals/CreateChannel.tsx
+#: src/interface/settings/mesh/MeshSettings.tsx
+msgid "Official"
+msgstr ""
+
 #: components/app/interface/channels/text/Message.tsx
 msgid "Official Communication"
 msgstr "Comunicado Oficial"
+
+#: components/app/interface/settings/channel/Mesh.tsx
+msgid "Official node"
+msgstr ""
 
 #: src/interface/navigation/channels/ServerSidebar.tsx
 msgid "Official Server"
@@ -2674,6 +3021,7 @@ msgid "Ongoing Maintenance"
 msgstr "Manutenção em progresso"
 
 #: components/ui/components/features/profiles/ProfileStatus.tsx
+#: src/interface/channels/MeshBridge.tsx
 #: src/interface/channels/text/MemberSidebar.tsx
 #: src/interface/Friends.tsx
 #: src/interface/navigation/channels/HomeSidebar.tsx
@@ -2730,6 +3078,12 @@ msgstr ""
 msgid "Output Volume"
 msgstr "Volume de saída"
 
+#: components/app/interface/settings/channel/Mesh.tsx
+#: components/modal/modals/CreateChannel.tsx
+#: src/interface/channels/MeshBridge.tsx
+msgid "Overseas"
+msgstr ""
+
 #: components/app/interface/settings/ChannelSettings.tsx
 #: components/app/interface/settings/ServerSettings.tsx
 msgid "Overview"
@@ -2760,6 +3114,10 @@ msgstr "A senha foi alterada com sucesso."
 #: src/interface/Friends.tsx
 msgid "Pending"
 msgstr "Pendente"
+
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "Permanent"
+msgstr ""
 
 #: components/app/interface/settings/ChannelSettings.tsx
 msgid "Permissions"
@@ -2797,6 +3155,10 @@ msgstr "Moderador de plataforma"
 #: components/app/interface/settings/user/notifications/Sounds.tsx
 msgid "Play sound"
 msgstr "Reproduzir som"
+
+#: src/interface/channels/MeshBridge.tsx
+msgid "Please confirm before joining"
+msgstr ""
 
 #: components/modal/modals/MFAFlow.tsx
 msgid "Please confirm this action using the selected method."
@@ -2837,6 +3199,18 @@ msgstr "Por favor selecciona uma razão"
 #: components/app/interface/settings/user/voice/VoiceProcessingOptions.tsx
 msgid "Powered by RNNoise"
 msgstr "Com tecnologia RNNoise"
+
+#: components/app/interface/settings/user/_FooterCards.tsx
+msgid "Powered by Stoat"
+msgstr ""
+
+#: components/app/interface/settings/user/Native.tsx
+msgid "Powered by Stoat · AGPL-3.0"
+msgstr ""
+
+#: src/interface/channels/MeshBridge.tsx
+msgid "Preparing"
+msgstr ""
 
 #: components/app/interface/settings/server/roles/ServerRoleEditor.tsx
 msgid "Preview"
@@ -2968,6 +3342,14 @@ msgstr "Códigos de recuperação"
 msgid "Reduced"
 msgstr "Reduzido"
 
+#: components/app/interface/settings/user/Accessibility.tsx
+msgid "Reduced Motion"
+msgstr ""
+
+#: src/interface/settings/mesh/MeshSettings.tsx
+msgid "Refresh status"
+msgstr ""
+
 #~ msgid "Register"
 #~ msgstr "Registar"
 
@@ -2978,6 +3360,15 @@ msgstr "Registado(a) desde <0/>"
 #: components/app/menus/UserContextMenu.tsx
 msgid "Reject friend request"
 msgstr "Rejeitar pedido de amizade"
+
+#: components/app/interface/settings/channel/Mesh.tsx
+#: components/modal/modals/CreateChannel.tsx
+msgid "Relay node"
+msgstr ""
+
+#: src/interface/settings/mesh/MeshSettings.tsx
+msgid "Relay nodes"
+msgstr ""
 
 #: src/interface/channels/text/TextSearchSidebar.tsx
 msgid "Relevance"
@@ -3033,6 +3424,10 @@ msgstr "Remover reacção"
 msgid "Remove Timeout"
 msgstr ""
 
+#: src/interface/channels/MeshBridge.tsx
+msgid "Removed from this channel's mesh network"
+msgstr ""
+
 #: components/app/interface/settings/user/Sessions.tsx
 #: components/modal/modals/EditCategory.tsx
 #: components/modal/modals/RenameSession.tsx
@@ -3053,8 +3448,8 @@ msgid "Rename Session"
 msgstr "Renomear sessão"
 
 #: components/app/interface/settings/user/Native.tsx
-msgid "Rep Stoat using Discord rich presence."
-msgstr "Representa o Stoat usando Discord 'rich presence'."
+#~ msgid "Rep Stoat using Discord rich presence."
+#~ msgstr "Representa o Stoat usando Discord 'rich presence'."
 
 #: components/app/menus/MessageContextMenu.tsx
 msgid "Reply"
@@ -3068,6 +3463,11 @@ msgstr "Em resposta a"
 #: components/modal/modals/ServerInfo.tsx
 msgid "Report"
 msgstr "Reportar"
+
+#. placeholder {0}: operatorName()
+#: components/app/interface/settings/user/Feedback.tsx
+msgid "Report bugs to {0}."
+msgstr ""
 
 #: components/app/menus/shared/GifboxContextMenu.tsx
 msgid "Report GIF"
@@ -3178,6 +3578,16 @@ msgstr "Papéis sem excepções"
 msgid "Rounded"
 msgstr ""
 
+#. placeholder {0}: r.cli ?? "EasyTier"
+#. placeholder {1}: r.version
+#: src/interface/settings/mesh/MeshSettings.tsx
+msgid "Runtime ready: {0} {1}"
+msgstr ""
+
+#: src/interface/settings/mesh/MeshSettings.tsx
+msgid "Runtimes (registered by the server)"
+msgstr ""
+
 #: components/app/interface/settings/channel/Overview.tsx
 #: components/app/interface/settings/channel/webhooks/ViewWebhook.tsx
 #: components/app/interface/settings/server/Overview.tsx
@@ -3200,6 +3610,10 @@ msgstr "Guardar permissões"
 #: src/interface/channels/text/Composition.tsx
 msgid "Save to your notes"
 msgstr "Guardar nas tuas notas"
+
+#: components/app/interface/settings/channel/Mesh.tsx
+msgid "Saved"
+msgstr ""
 
 #: components/modal/modals/QuickSwitch.tsx
 #: src/interface/channels/ChannelHeader.tsx
@@ -3435,6 +3849,11 @@ msgstr "Partilhar ecrã"
 msgid "Sharp"
 msgstr ""
 
+#. placeholder {0}: brandName()
+#: components/app/interface/settings/user/Native.tsx
+msgid "Show {0} on your Discord profile (needs a Discord application configured by the instance)."
+msgstr ""
+
 #: components/app/interface/settings/user/Native.tsx
 msgid "Show corrections and suggestions as you type."
 msgstr "Mostrar correcções ou sugestões à medida que escreves."
@@ -3444,8 +3863,16 @@ msgid "Show Others"
 msgstr "Mostrar outros"
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx
-msgid "Show send message button"
-msgstr "Mostrar butão de enviar mensagem"
+#~ msgid "Show send message button"
+#~ msgstr "Mostrar butão de enviar mensagem"
+
+#: components/app/interface/settings/user/Accessibility.tsx
+msgid "Show unread conversations in server list"
+msgstr ""
+
+#: src/interface/settings/mesh/MeshSettings.tsx
+msgid "Sidecar log"
+msgstr ""
 
 #~ msgid "Sign into Stoat"
 #~ msgstr "Iniciar sessão no Stoat"
@@ -3497,6 +3924,7 @@ msgstr "Algo correu mal! {error}"
 msgid "Sounds"
 msgstr "Sons"
 
+#: components/app/interface/settings/user/Native.tsx
 #: components/app/interface/settings/UserSettings.tsx
 msgid "Source Code"
 msgstr "Código-fonte"
@@ -3541,9 +3969,20 @@ msgstr "Iniciar a chamada"
 msgid "Start with Computer"
 msgstr "Iniciar com o computador"
 
+#: src/interface/channels/MeshBridge.tsx
+msgid "Starting"
+msgstr ""
+
 #: components/ui/components/features/profiles/ProfileStatus.tsx
 msgid "Status"
 msgstr "Estatuto"
+
+#. placeholder {0}: stateLabel(sc()!.state)
+#. placeholder {0}: status() ? stateLabel(status()!.state) : t`Unknown`
+#: src/interface/channels/MeshBridge.tsx
+#: src/interface/settings/mesh/MeshSettings.tsx
+msgid "Status: {0}"
+msgstr ""
 
 #~ msgid "Stoat Desktop"
 #~ msgstr ""
@@ -3553,8 +3992,8 @@ msgid "Stoat Developer"
 msgstr "Desenvolvidor do Stoat"
 
 #: components/app/interface/settings/user/Native.tsx
-msgid "Stoat for Desktop"
-msgstr "Stoat para o 'desktop'"
+#~ msgid "Stoat for Desktop"
+#~ msgstr "Stoat para o 'desktop'"
 
 #: components/ui/components/features/profiles/ProfileBadges.tsx
 msgid "Stoat Founder"
@@ -3568,16 +4007,16 @@ msgid "Stoat rocks!"
 msgstr "Stoat bate forte!"
 
 #: components/app/interface/settings/user/Native.tsx
-msgid "Stoat will start in the system tray."
-msgstr "O Stoat será iniciado na tabela de sistema."
+#~ msgid "Stoat will start in the system tray."
+#~ msgstr "O Stoat será iniciado na tabela de sistema."
 
 #: src/AndroidNag.tsx
 msgid "Stoat works best as an app"
 msgstr "O Stoat funciona melhor como aplicação"
 
 #: components/auth/src/AppUpsell.tsx
-msgid "Stoat, right on <0>your desktop.</0>"
-msgstr ""
+#~ msgid "Stoat, right on <0>your desktop.</0>"
+#~ msgstr ""
 
 #: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx
 msgid "Stop camera"
@@ -3586,6 +4025,10 @@ msgstr "Desligar câmara"
 #: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx
 msgid "Stop sharing"
 msgstr "Terminar partilha"
+
+#: src/interface/navigation/channels/ViewAsBanner.tsx
+msgid "Stop viewing"
+msgstr ""
 
 #: components/app/interface/settings/user/notifications/Sounds.tsx
 msgid "Stream End"
@@ -3600,8 +4043,8 @@ msgid "Submit feature suggestion"
 msgstr "Enviar sugestão de funcionalidade"
 
 #: components/app/interface/settings/user/Feedback.tsx
-msgid "Submit feedback"
-msgstr "Submeter feedback"
+#~ msgid "Submit feedback"
+#~ msgstr "Submeter feedback"
 
 #: components/app/interface/settings/shared/Discoverable.tsx
 msgid "Submit to Discover"
@@ -3611,9 +4054,14 @@ msgstr "Aplicar ao 'Discover'"
 msgid "Subscriptions"
 msgstr "Subscrições"
 
+#. placeholder {0}: operatorName()
 #: components/app/interface/settings/user/Feedback.tsx
-msgid "Suggest new Stoat features on GitHub discussions."
-msgstr "Sugerir novas funções para o Stoat nas discussões do GitHub."
+msgid "Suggest new features for {0}."
+msgstr ""
+
+#: components/app/interface/settings/user/Feedback.tsx
+#~ msgid "Suggest new Stoat features on GitHub discussions."
+#~ msgstr "Sugerir novas funções para o Stoat nas discussões do GitHub."
 
 #: src/interface/Home.tsx
 msgid "Support the project by donating - thank you!"
@@ -3626,6 +4074,10 @@ msgstr ""
 #: components/ui/components/features/voice/callCard/VoiceCallCardPreview.tsx
 msgid "Switch to this voice channel"
 msgstr "Mudar para este canal de voz"
+
+#: src/interface/channels/MeshBridge.tsx
+msgid "Switching will disconnect your current network"
+msgstr ""
 
 #: components/app/interface/settings/user/Sync.tsx
 msgid "Sync appearance options, such as chosen emoji pack and message density."
@@ -3649,6 +4101,14 @@ msgstr "Canais de mensagens de sistema"
 
 #: components/modal/modals/AddFriend.tsx
 msgid "Tag"
+msgstr ""
+
+#: src/interface/channels/MeshBridge.tsx
+msgid "Tailscale (self-hosted Headscale control server)"
+msgstr ""
+
+#: src/interface/channels/MeshBridge.tsx
+msgid "Tailscale must be installed on your computer. Joining switches Tailscale to this site's control server, which affects your existing Tailscale networks. LAN broadcast discovery is not supported, so connect to other members by their IP in games."
 msgstr ""
 
 #: components/auth/src/AppUpsell.tsx
@@ -3695,6 +4155,14 @@ msgstr ""
 msgid "The bot is already on discover, the user must contact support to have it removed"
 msgstr ""
 
+#: src/interface/channels/MeshBridge.tsx
+msgid "The browser cannot join mesh networks directly — please use the desktop app."
+msgstr ""
+
+#: src/interface/settings/mesh/MeshSettings.tsx
+msgid "The desktop app downloads the required runtime automatically when you enter a mesh channel; the first time, you will be asked to confirm a permission."
+msgstr ""
+
 #: components/i18n/errors.tsx
 msgid "The Discover request is approved or the item has been removed from discover. In either case, the user must contact support."
 msgstr ""
@@ -3720,8 +4188,16 @@ msgstr "A senha é demasiado curta."
 msgid "The server has been removed from discover by moderators, the user must contact support."
 msgstr ""
 
+#: src/interface/settings/mesh/MeshSettings.tsx
+msgid "The server has not registered any runtime yet"
+msgstr ""
+
 #: components/i18n/errors.tsx
 msgid "The server is already on discover, the user must contact support to have it removed."
+msgstr ""
+
+#: components/app/interface/settings/user/_FooterCards.tsx
+msgid "The source code of this instance is available from the instance administrator."
 msgstr ""
 
 #: components/modal/modals/AddFriend.tsx
@@ -3735,6 +4211,10 @@ msgstr ""
 #: components/app/interface/settings/user/Sync.tsx
 msgid "Theme"
 msgstr "Tema"
+
+#: components/app/interface/settings/user/Native.tsx
+msgid "Third-party build, not provided by the Stoat team."
+msgstr ""
 
 #. placeholder {0}: props.discoverable instanceof Bot ? "bot" : "server"
 #: components/app/interface/settings/shared/Discoverable.tsx
@@ -3810,9 +4290,21 @@ msgstr "Esta mensagem está vazia e não foi enviada."
 msgid "This password has previously appeared in security leaks, please use another password."
 msgstr "Este senha apareceu previamente em fugas de segurança, por favor utiliza outra senha."
 
+#: src/interface/channels/text/TextChannel.tsx
+msgid "This role can't read the message history in this channel."
+msgstr ""
+
+#: src/interface/ServerHome.tsx
+msgid "This role can't see any channels."
+msgstr ""
+
 #: components/app/interface/settings/server/Overview.tsx
 msgid "This server is about..."
 msgstr "Este servidor é sobre..."
+
+#: components/i18n/errors.tsx
+msgid "This sign up is marked as spam. Please contact the support of this instance."
+msgstr ""
 
 #: components/i18n/errors.tsx
 msgid "This sign up is marked as spam. Please see <0>this support article.</0>"
@@ -3865,6 +4357,10 @@ msgstr ""
 msgid "Timeout Members"
 msgstr "Suspender membros"
 
+#: components/app/interface/settings/user/Feedback.tsx
+msgid "To give feedback, contact the instance administrator."
+msgstr ""
+
 #: src/interface/common/CommonHeader.tsx
 msgid "Toggle main sidebar"
 msgstr "Alternar barra de ferramentas"
@@ -3894,8 +4390,20 @@ msgstr "GIFs populares"
 msgid "Troubleshooting"
 msgstr "Diagnóstico de problemas"
 
+#: components/app/interface/settings/channel/Mesh.tsx
+msgid "Trust this channel"
+msgstr ""
+
+#: src/interface/channels/MeshBridge.tsx
+msgid "Trust this channel — join automatically on entry"
+msgstr ""
+
 #: components/auth/src/flows/FlowLogin.tsx
 msgid "Try again"
+msgstr ""
+
+#: components/app/interface/settings/channel/Mesh.tsx
+msgid "Turn off the mesh network for this channel"
 msgstr ""
 
 #: components/app/menus/UserContextMenu.tsx
@@ -3922,6 +4430,7 @@ msgid "Unfavourite GIF"
 msgstr ""
 
 #: components/ui/components/design/LoadingScreen.tsx
+#: src/interface/settings/mesh/MeshSettings.tsx
 msgid "Unknown"
 msgstr "Desconhecido"
 
@@ -4096,6 +4605,10 @@ msgstr "Utilizadores terão de confirmar a idade antes de abrir este canal."
 msgid "Users will no longer be asked to confirm their age before joining this channel.<0/> Please ensure the content is appropriate for all ages."
 msgstr "Utilizadores já não terão de confirmar a sua idade para entrar neste canal.<0/> Certifica-te que o conteúdo é apropriado para todas as idades."
 
+#: components/app/interface/settings/server/invites/ListServerInvites.tsx
+msgid "Uses"
+msgstr ""
+
 #~ msgid "Using default microphone"
 #~ msgstr ""
 
@@ -4119,13 +4632,17 @@ msgstr "Versão:"
 msgid "Video"
 msgstr "Vídeo"
 
+#: components/modal/modals/ViewAsRole.tsx
+msgid "View"
+msgstr ""
+
 #: components/app/interface/settings/channel/permissions/ChannelPermissionsEditor.tsx
 msgid "View Channel"
 msgstr "Ver canal"
 
 #: components/app/interface/settings/user/Feedback.tsx
-msgid "View currently active bug reports here."
-msgstr "Verifica aqui os relatórios de bugs ativos."
+#~ msgid "View currently active bug reports here."
+#~ msgstr "Verifica aqui os relatórios de bugs ativos."
 
 #: src/interface/channels/ChannelHeader.tsx
 msgid "View members"
@@ -4138,13 +4655,35 @@ msgstr "Ver membros"
 msgid "View pinned messages"
 msgstr "ver mensagens afixadas"
 
+#: src/interface/channels/MeshMemberCard.tsx
+msgid "View profile"
+msgstr ""
+
 #: components/app/interface/settings/user/Account.tsx
 msgid "View Recovery Codes"
 msgstr "Visualizar códigos de recuperação"
 
+#: components/modal/modals/ViewAsRole.tsx
+msgid "View server as"
+msgstr ""
+
+#: components/app/interface/settings/server/roles/ServerRoleEditor.tsx
+#: components/app/interface/settings/server/roles/ServerRoleOverview.tsx
+msgid "View server as role"
+msgstr ""
+
 #: components/ui/components/design/LoadingScreen.tsx
 msgid "View status page"
 msgstr "Ver página de estado de serviço"
+
+#. placeholder {0}: names()
+#: src/interface/navigation/channels/ViewAsBanner.tsx
+msgid "Viewing as {0}"
+msgstr ""
+
+#: src/interface/navigation/channels/ViewAsBanner.tsx
+msgid "Viewing as no roles"
+msgstr ""
 
 #: components/ui/components/features/messaging/bars/JumpToBottom.tsx
 msgid "Viewing older messages"
@@ -4259,6 +4798,10 @@ msgstr "com {0}"
 msgid "with {0} others"
 msgstr "com {0} outros"
 
+#: components/app/interface/settings/channel/Mesh.tsx
+msgid "Working…"
+msgstr ""
+
 #: components/modal/modals/CreateGroupOrServer.tsx
 msgid "Would you like to create a new group or server?"
 msgstr "Queres criar um novo grupo ou servidor?"
@@ -4283,9 +4826,28 @@ msgstr "Estás prestes a banir {0}"
 msgid "You are about to kick {0}"
 msgstr "Estás prestes a expulsar {0}"
 
+#: src/interface/channels/MeshBridge.tsx
+msgid "You are banned from this channel's mesh network"
+msgstr ""
+
 #: components/i18n/errors.tsx
 msgid "You are banned from this server."
 msgstr "Tu estás banido deste servidor."
+
+#. placeholder {0}: elsewhereName()
+#. placeholder {1}: elsewhereState()
+#. placeholder {2}: elsewhereName()
+#: src/interface/channels/MeshBridge.tsx
+msgid "You are connected to the mesh network of #{0} ({1}). Joining this channel disconnects it first; to get back onto #{2}'s network, return to that channel and reconnect."
+msgstr ""
+
+#: src/interface/channels/MeshBridge.tsx
+msgid "You are no longer a member of this server"
+msgstr ""
+
+#: src/interface/settings/mesh/MeshSettings.tsx
+msgid "You are running in a browser. Mesh networks require the desktop app: trusted mesh channels connect automatically when you enter them; for other channels, join from the channel header."
+msgstr ""
 
 #: components/ui/components/features/messaging/composition/MessageBox.tsx
 msgid "You are timed out and can't send messages right now."
@@ -4325,6 +4887,10 @@ msgstr "Tu não podes ter mais do que {0} canais neste servidor."
 #: components/i18n/errors.tsx
 msgid "You can't have more than {0} emojis on this server."
 msgstr "Tu não podes ter mais do que {0} emojis neste servidor."
+
+#: components/i18n/errors.tsx
+msgid "You can't make changes while viewing as a role."
+msgstr ""
 
 #: components/i18n/errors.tsx
 msgid "You cannot give yourself missing permissions."
@@ -4417,6 +4983,10 @@ msgstr "Já pertences a este grupo."
 msgid "You're already part of this server."
 msgstr "Já pertences a este servidor."
 
+#: components/ui/components/features/messaging/composition/MessageBox.tsx
+msgid "You're viewing as a role, so messages can't be sent."
+msgstr ""
+
 #: components/i18n/errors.tsx
 msgid "You've already sent a request to this user."
 msgstr "Já enviaste um pedido a este utilizador."
@@ -4454,6 +5024,14 @@ msgstr "A tua conta e todos os teus dados (incluindo as tuas mensagens e lista d
 #: components/auth/src/flows/FlowVerify.tsx
 msgid "Your account has been verified!"
 msgstr "A tua conta foi verificada!"
+
+#: src/interface/channels/MeshBridge.tsx
+msgid "Your computer is listening on port 22 (SSH) — members of the mesh network may try to connect to it"
+msgstr ""
+
+#: src/interface/channels/MeshBridge.tsx
+msgid "Your computer is listening on port 3389 (Remote Desktop) — members of the mesh network may try to connect to it"
+msgstr ""
 
 #: components/app/interface/settings/shared/Discoverable.tsx
 msgid "Your discover request has been denied"
@@ -4494,89 +5072,3 @@ msgstr ""
 #: components/i18n/errors.tsx
 msgid "Your user has already been created? Try logging in again or refreshing the app."
 msgstr "O teu utilizador já foi criado? Tenta reiniciar a sessão outra vez ou refrescar a aplicação."
-
-
-#. placeholder {0}: minutes / 60 / 24
-#: src/interface/channels/MeshMemberCard.tsx
-msgid "{0} days"
-msgstr ""
-
-#. placeholder {0}: minutes / 60
-#: src/interface/channels/MeshMemberCard.tsx
-msgid "{0} hours"
-msgstr ""
-
-#: src/interface/channels/MeshMemberCard.tsx
-msgid "{minutes} minutes"
-msgstr ""
-
-#: src/interface/channels/MeshBridge.tsx
-msgid "A moderator removed you from this channel's mesh network"
-msgstr ""
-
-#: src/interface/channels/MeshMemberCard.tsx
-msgid "Ban from joining"
-msgstr ""
-
-#: src/interface/channels/MeshMemberCard.tsx
-#: src/interface/channels/text/MemberSidebar.tsx
-msgid "Banned"
-msgstr ""
-
-#: src/interface/channels/MeshMemberCard.tsx
-msgid "Banned from joining permanently"
-msgstr ""
-
-#. placeholder {0}: new Date(member()!.banned_until!).toLocaleString()
-#: src/interface/channels/MeshMemberCard.tsx
-msgid "Banned from joining until {0}"
-msgstr ""
-
-#: src/interface/channels/MeshMemberCard.tsx
-msgid "EasyTier channels share one secret: cutting a connected member reconnects everyone else within about 30 seconds."
-msgstr ""
-
-#: src/interface/channels/MeshMemberCard.tsx
-msgid "Kick from mesh"
-msgstr ""
-
-#. placeholder {0}: banLabel(confirming()!.minutes ?? 0)
-#: src/interface/channels/MeshMemberCard.tsx
-msgid "Kick this member off the network and stop them from joining again for {0}?"
-msgstr ""
-
-#: src/interface/channels/MeshMemberCard.tsx
-msgid "Kick this member off the network? They can join again right away."
-msgstr ""
-
-#: src/interface/channels/MeshMemberCard.tsx
-msgid "Lift the ban"
-msgstr ""
-
-#: src/interface/channels/MeshBridge.tsx
-msgid "Mesh networking is no longer enabled on this channel"
-msgstr ""
-
-#: src/interface/channels/MeshMemberCard.tsx
-msgid "Not in the mesh network"
-msgstr ""
-
-#: src/interface/channels/MeshMemberCard.tsx
-msgid "Permanent"
-msgstr ""
-
-#: src/interface/channels/MeshBridge.tsx
-msgid "Removed from this channel's mesh network"
-msgstr ""
-
-#: src/interface/channels/MeshMemberCard.tsx
-msgid "View profile"
-msgstr ""
-
-#: src/interface/channels/MeshBridge.tsx
-msgid "You are banned from this channel's mesh network"
-msgstr ""
-
-#: src/interface/channels/MeshBridge.tsx
-msgid "You are no longer a member of this server"
-msgstr ""
