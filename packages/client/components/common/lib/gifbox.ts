@@ -1,6 +1,7 @@
 /**
  * Client for the Gifbox Stoat picker API (`/api/stoat/v1`)
  */
+import CONFIGURATION from "./env";
 
 export type GifboxMediaFormat =
   | "gif_high"
@@ -201,9 +202,7 @@ export function gifboxPosterUrl(media: GifboxGif["media"] | undefined) {
  * e7: build-time VITE_GIFBOX_SITE_URL (runtime-injected). Unset = this instance runs
  * no Gifbox web app, so the client links to none anywhere (upstream: gifbox.me).
  */
-export const GIFBOX_SITE_URL = import.meta.env.VITE_GIFBOX_SITE_URL as
-  | string
-  | undefined;
+export const GIFBOX_SITE_URL = CONFIGURATION.GIFBOX_SITE_URL;
 
 /**
  * Length of Gifbox post IDs

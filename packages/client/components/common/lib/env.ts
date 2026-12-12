@@ -86,6 +86,13 @@ export default {
    */
   RNNOISE_WORKLET_CDN_URL: getEnv("VITE_RNNOISE_WORKLET_CDN_URL"),
   /**
+   * e7: runtime-injected optional overrides (via docker/inject.js). Must go through getEnv()
+   * so Vite / esbuild cannot constant-fold away fallbacks against the "__VITE_*__" placeholders.
+   */
+  EMOJI_CDN: getEnv("VITE_EMOJI_CDN"),
+  GEO_URL: getEnv("VITE_GEO_URL"),
+  GIFBOX_SITE_URL: getEnv("VITE_GIFBOX_SITE_URL"),
+  /**
    * Session ID to set during development.
    */
   DEVELOPMENT_SESSION_ID: getEnv("VITE_SESSION_ID", true),

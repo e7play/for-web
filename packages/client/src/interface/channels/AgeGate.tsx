@@ -4,6 +4,7 @@ import { Trans } from "@lingui/solid/macro";
 import { useQuery } from "@tanstack/solid-query";
 import { styled } from "styled-system/jsx";
 
+import { CONFIGURATION } from "@revolt/common";
 import { useState } from "@revolt/state";
 import { LAYOUT_SECTIONS } from "@revolt/state/stores/Layout";
 import { Button, Checkbox, CircularProgress, Symbol, Text } from "@revolt/ui";
@@ -19,7 +20,7 @@ type GeoBlock = {
  * and the gate never applies; operators who need it point this at their own endpoint
  * answering { countryCode, isAgeRestrictedGeo } (upstream: https://geo.revolt.chat).
  */
-const GEO_URL = import.meta.env.VITE_GEO_URL as string | undefined;
+const GEO_URL = CONFIGURATION.GEO_URL;
 
 /**
  * Age gate filter for any content

@@ -1,5 +1,6 @@
 import { ComponentProps, splitProps } from "solid-js";
 
+import { CONFIGURATION } from "@revolt/common";
 import { useState } from "@revolt/state";
 import { EmojiBase, RE_UNICODE_EMOJI_REGIONAL_INDICATOR, toCodepoint } from ".";
 
@@ -66,9 +67,7 @@ export const isRegionalIndicator = (emoji: string): boolean => {
  * docs/decoupling.md §1.2 W15); a build with VITE_EMOJI_CDN never contacts
  * stoat.chat for them.
  */
-const EMOJI_CDN =
-  (import.meta.env.VITE_EMOJI_CDN as string | undefined) ??
-  "https://static.stoat.chat/emoji";
+const EMOJI_CDN = CONFIGURATION.EMOJI_CDN || "https://static.stoat.chat/emoji";
 
 export function unicodeEmojiUrl(
   pack: UnicodeEmojiPacks = "fluent-3d",
