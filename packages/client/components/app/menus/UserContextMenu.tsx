@@ -205,16 +205,6 @@ export function UserContextMenu(props: {
   }
 
   /**
-   * Open user in Stoat Admin Panel
-   */
-  function openAdminPanel() {
-    window.open(
-      `https://admin.stoatinternal.com/panel/inspect/user/${props.user.id}`,
-      "_blank",
-    );
-  }
-
-  /**
    * Copy user id to clipboard
    */
   function copyId() {
@@ -758,25 +748,8 @@ export function UserContextMenu(props: {
       </Show>
 
       {/* Developer tools */}
-      <Show
-        when={
-          state.settings.getValue("advanced:admin_panel") ||
-          state.settings.getValue("advanced:copy_id")
-        }
-      >
+      <Show when={state.settings.getValue("advanced:copy_id")}>
         <ContextMenuDivider />
-      </Show>
-      <Show when={state.settings.getValue("advanced:admin_panel")}>
-        <ContextMenuButton
-          icon={
-            <IconSlot>
-              <Symbol size={16}>admin_panel_settings</Symbol>
-            </IconSlot>
-          }
-          onClick={openAdminPanel}
-        >
-          <Trans>Admin Panel</Trans>
-        </ContextMenuButton>
       </Show>
       <Show when={state.settings.getValue("advanced:copy_id")}>
         <ContextMenuButton

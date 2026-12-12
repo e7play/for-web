@@ -2,6 +2,8 @@ import { Trans } from "@lingui/solid/macro";
 
 import { Dialog, DialogProps } from "@revolt/ui";
 
+import { brandName } from "../../../src/interface/E7Config";
+
 import { Modals } from "../types";
 
 /**
@@ -15,7 +17,7 @@ export function SignedOutModal(
     <Dialog
       show={props.show}
       onClose={props.onClose}
-      title={<Trans>You've been signed out of Stoat!</Trans>}
+      title={<Trans>You've been signed out of {brandName()}!</Trans>}
       actions={[{ text: <Trans>OK</Trans> }]}
     >
       <></>

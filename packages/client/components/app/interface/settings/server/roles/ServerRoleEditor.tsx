@@ -1,9 +1,11 @@
 import { For, Show, createMemo } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
+
 import { API, Server, ServerRole } from "@stoat/lib";
 import { createFormControl, createFormGroup } from "solid-forms";
 import { styled } from "styled-system/jsx";
+import { brandName } from "../../../../../../src/interface/E7Config";
 
 import { useClient } from "@revolt/client";
 import { useInstance } from "@revolt/instance";
@@ -93,7 +95,7 @@ function RoleColourPicker(props: {
                     </ColouredText>
                   </PreviewUsername>
                   <PreviewBody>
-                    <Trans>Stoat rocks!</Trans>
+                    <Trans>{brandName()} rocks!</Trans>
                   </PreviewBody>
                 </PreviewMessageContent>
               </PreviewMessage>

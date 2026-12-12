@@ -14,6 +14,14 @@ type GeoBlock = {
 };
 
 /**
+ * e7: where the age-gate geo lookup goes (build-time VITE_GEO_URL, runtime-injected by
+ * docker/inject.js). Unset = no lookup, so the user's IP is never sent to a third party
+ * and the gate never applies; operators who need it point this at their own endpoint
+ * answering { countryCode, isAgeRestrictedGeo } (upstream: https://geo.revolt.chat).
+ */
+const GEO_URL = import.meta.env.VITE_GEO_URL as string | undefined;
+
+/**
  * Age gate filter for any content
  */
 export function AgeGate(props: {
@@ -32,8 +40,9 @@ export function AgeGate(props: {
 
   const geoQuery = useQuery(() => ({
     queryKey: ["geoblock"],
+    enabled: Boolean(GEO_URL),
     queryFn: async (): Promise<GeoBlock> => {
-      const response = await fetch("https://geo.revolt.chat");
+      const response = await fetch(GEO_URL!);
       if (!response.ok) {
         throw new Error("Failed to fetch geo data");
       }

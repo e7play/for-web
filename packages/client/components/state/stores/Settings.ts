@@ -82,11 +82,6 @@ interface SettingsDefinition {
   "advanced:copy_id": boolean;
 
   /**
-   * Whether to include admin panel links in context menus
-   */
-  "advanced:admin_panel": boolean;
-
-  /**
    * Whether to only autoplay GIFs on hover
    */
   "accessibility:autoplay_gif_on_hover": boolean;
@@ -125,7 +120,6 @@ const EXPECTED_TYPES: {
   "accessibility:show_unread_conversations": "boolean",
   "appearance:compact_mode": "boolean",
   "advanced:copy_id": "boolean",
-  "advanced:admin_panel": "boolean",
   "accessibility:autoplay_gif_on_hover": "boolean",
   "appearance:show_send_button": "boolean",
 };
@@ -174,7 +168,6 @@ export class Settings extends AbstractStore<"settings", TypeSettings> {
       "accessibility:show_unread_conversations": true,
       "appearance:compact_mode": false,
       "advanced:copy_id": false,
-      "advanced:admin_panel": false,
       "accessibility:autoplay_gif_on_hover": false,
     };
   }

@@ -197,13 +197,13 @@ export function gifboxPosterUrl(media: GifboxGif["media"] | undefined) {
 
 /**
  * Gifbox web app origin
+ *
+ * e7: build-time VITE_GIFBOX_SITE_URL (runtime-injected). Unset = this instance runs
+ * no Gifbox web app, so the client links to none anywhere (upstream: gifbox.me).
  */
-export const GIFBOX_SITE_URL = "https://gifbox.me";
-
-/**
- * Gifbox admin panel origin
- */
-export const GIFBOX_ADMIN_URL = "https://admin.gifbox.me";
+export const GIFBOX_SITE_URL = import.meta.env.VITE_GIFBOX_SITE_URL as
+  | string
+  | undefined;
 
 /**
  * Length of Gifbox post IDs
@@ -255,19 +255,15 @@ export function gifboxIdFromUrl(url: string | undefined) {
  * Gifbox share page for a GIF
  */
 export function gifboxViewUrl(id: string) {
-  return `${GIFBOX_SITE_URL}/view/${encodeURIComponent(id)}`;
+  return GIFBOX_SITE_URL && `${GIFBOX_SITE_URL}/view/${encodeURIComponent(id)}`;
 }
 
 /**
  * Gifbox page that opens the report dialog for a GIF
  */
 export function gifboxReportUrl(id: string) {
-  return `${GIFBOX_SITE_URL}/view/${encodeURIComponent(id)}?report`;
-}
-
-/**
- * Gifbox admin panel page for a GIF
- */
-export function gifboxAdminUrl(id: string) {
-  return `${GIFBOX_ADMIN_URL}/reports/${encodeURIComponent(id)}`;
+  return (
+    GIFBOX_SITE_URL &&
+    `${GIFBOX_SITE_URL}/view/${encodeURIComponent(id)}?report`
+  );
 }

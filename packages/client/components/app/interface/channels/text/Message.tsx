@@ -48,6 +48,7 @@ import {
 } from "../../../menus/UserContextMenu";
 
 import { createIsTimedOut } from "@revolt/common/lib/createIsTimedOut";
+import { brandName } from "../../../../../src/interface/E7Config";
 import { EditMessage } from "./EditMessage";
 
 /**
@@ -308,7 +309,7 @@ export function Message(props: Props) {
               }
             >
               <NewUser>
-                <Tooltip content={t`New to Stoat`} placement="top">
+                <Tooltip content={t`New to ${brandName()}`} placement="top">
                   <Symbol size={16} fill>
                     spa
                   </Symbol>

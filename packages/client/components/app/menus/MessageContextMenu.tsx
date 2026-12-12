@@ -111,16 +111,6 @@ export function MessageContextMenu(props: {
   }
 
   /**
-   * Open message in Stoat Admin Panel
-   */
-  function openAdminPanel() {
-    window.open(
-      `https://admin.stoatinternal.com/panel/inspect/message/${props.message!.id}`,
-      "_blank",
-    );
-  }
-
-  /**
    * Copy message link to clipboard
    */
   function copyMessageLink() {
@@ -470,14 +460,6 @@ export function MessageContextMenu(props: {
           </ContextMenuButton>
         </Show>
         <ContextMenuDivider />
-        <Show when={state.settings.getValue("advanced:admin_panel")}>
-          <ContextMenuButton
-            icon={<Symbol size={16}>shield</Symbol>}
-            onClick={openAdminPanel}
-          >
-            <Trans>Admin Panel</Trans>
-          </ContextMenuButton>
-        </Show>
         <ContextMenuButton
           icon={<Symbol size={16}>share</Symbol>}
           onClick={copyMessageLink}

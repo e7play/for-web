@@ -11,14 +11,10 @@ import AndroidPhone from "../../../public/assets/inapp-promotion/web/android-pho
 import DesktopApp from "../../../public/assets/inapp-promotion/web/desktop-app.webp";
 import { useE7Config } from "../../../src/interface/E7Config";
 
-/**
- * Download page for the desktop app
- *
- * e7: only ever used on stoat.chat itself. Every other instance takes its
- * download page from GET /e7/config (links.download) and shows no upsell
- * while that is unset; see docs/decoupling.md §1.2 W11.
- */
-const DESKTOP_DOWNLOAD_URL = "https://stoat.chat/download";
+// e7: no hard-coded download page. Every instance takes its download page from
+// GET /e7/config (links.download) and shows no upsell while that is unset; the
+// "desktop" panel below only renders once download() has a value (see upsell()).
+// See docs/decoupling.md §1.2 W11.
 
 /**
  * Widths at which the auth page shows its side panel (it hides below 900px)
@@ -308,7 +304,7 @@ export function AppUpsell() {
             </p>
 
             <DownloadButton
-              href={download() ?? DESKTOP_DOWNLOAD_URL}
+              href={download()!}
               target="_blank"
               rel="noopener noreferrer"
               data-e7-download

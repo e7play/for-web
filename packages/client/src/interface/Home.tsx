@@ -213,7 +213,7 @@ export function HomePage() {
                 }
                 icon={<Symbol fill>explore</Symbol>}
               >
-                <Trans>Discover Stoat</Trans>
+                <Trans>Discover {brandName()}</Trans>
               </CategoryButton>
             </Show>
             <CategoryButton

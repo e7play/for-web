@@ -3,23 +3,23 @@ import { Show } from "solid-js";
 import { Trans } from "@lingui/solid/macro";
 
 import {
-  gifboxAdminUrl,
+  GIFBOX_SITE_URL,
   gifboxReportUrl,
   gifboxViewUrl,
 } from "@revolt/common/lib/gifbox";
-import { useState } from "@revolt/state";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
 
 import { ContextMenuButton } from "../ContextMenu";
 
 /**
  * Context menu entries for a Gifbox GIF
+ *
+ * e7: the web-app links exist only when the instance runs a Gifbox web app
+ * (VITE_GIFBOX_SITE_URL); nothing points at gifbox.me any more.
  */
 export function GifboxContextMenuItems(props: { id: string }) {
-  const state = useState();
-
   return (
-    <>
+    <Show when={GIFBOX_SITE_URL}>
       <ContextMenuButton
         icon={<Symbol size={16}>open_in_new</Symbol>}
         onClick={() =>
@@ -30,7 +30,9 @@ export function GifboxContextMenuItems(props: { id: string }) {
       </ContextMenuButton>
       <ContextMenuButton
         icon={<Symbol size={16}>link</Symbol>}
-        onClick={() => navigator.clipboard.writeText(gifboxViewUrl(props.id))}
+        onClick={() =>
+          navigator.clipboard.writeText(gifboxViewUrl(props.id) ?? "")
+        }
       >
         <Trans>Copy link to GIF</Trans>
       </ContextMenuButton>
@@ -43,16 +45,6 @@ export function GifboxContextMenuItems(props: { id: string }) {
       >
         <Trans>Report GIF</Trans>
       </ContextMenuButton>
-      <Show when={state.settings.getValue("advanced:admin_panel")}>
-        <ContextMenuButton
-          icon={<Symbol size={16}>admin_panel_settings</Symbol>}
-          onClick={() =>
-            window.open(gifboxAdminUrl(props.id), "_blank", "noopener")
-          }
-        >
-          <Trans>Gifbox Admin Panel</Trans>
-        </ContextMenuButton>
-      </Show>
-    </>
+    </Show>
   );
 }

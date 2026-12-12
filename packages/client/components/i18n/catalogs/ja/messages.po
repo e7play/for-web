@@ -166,6 +166,11 @@ msgstr "{0} がメッセージをピン留めしました"
 msgid "{0} renamed the channel"
 msgstr "{0} がチャンネルの名前を変更しました"
 
+#. placeholder {0}: brandName()
+#: components/app/interface/settings/server/roles/ServerRoleEditor.tsx
+msgid "{0} rocks!"
+msgstr ""
+
 #. placeholder {0}: (message.systemMessage as MessagePinnedSystemMessage).by?.username
 #: components/client/NotificationsWorker.tsx
 msgid "{0} unpinned a message"
@@ -416,8 +421,8 @@ msgstr "管理者"
 #: components/app/menus/MessageContextMenu.tsx
 #: components/app/menus/ServerContextMenu.tsx
 #: components/app/menus/UserContextMenu.tsx
-msgid "Admin Panel"
-msgstr "管理者パネル"
+#~ msgid "Admin Panel"
+#~ msgstr "管理者パネル"
 
 #: components/app/interface/settings/UserSettings.tsx
 msgid "Advanced"
@@ -1186,8 +1191,12 @@ msgid "Could not find what you requested."
 msgstr "指定されたリクエスト先が見つかりませんでした。"
 
 #: components/instance/index.tsx
-msgid "Couldn't fetch Stoat configuration from {hStr}."
+msgid "Couldn't fetch configuration from {hStr}."
 msgstr ""
+
+#: components/instance/index.tsx
+#~ msgid "Couldn't fetch Stoat configuration from {hStr}."
+#~ msgstr ""
 
 #: components/ui/components/design/ImageCropper.tsx
 msgid "Couldn't load this image."
@@ -1511,6 +1520,10 @@ msgstr "{0} より"
 msgid "Desktop"
 msgstr "デスクトップ"
 
+#: components/ui/components/features/profiles/ProfileBadges.tsx
+msgid "Developer"
+msgstr ""
+
 #: components/app/interface/settings/user/bots/MyBots.tsx
 msgid "Developer Documentation"
 msgstr "デベロッパードキュメント"
@@ -1551,9 +1564,14 @@ msgstr "Discord RPC"
 msgid "Discover"
 msgstr ""
 
+#. placeholder {0}: brandName()
 #: src/interface/Home.tsx
-msgid "Discover Stoat"
-msgstr "Stoatを探索"
+msgid "Discover {0}"
+msgstr ""
+
+#: src/interface/Home.tsx
+#~ msgid "Discover Stoat"
+#~ msgstr "Stoatを探索"
 
 #: components/app/interface/settings/user/appearance/AppearanceMenu.tsx
 msgid "Display & Text"
@@ -1610,8 +1628,12 @@ msgstr ""
 #~ msgstr "Stoatに寄付"
 
 #: components/ui/components/features/profiles/ProfileBadges.tsx
-msgid "Donated to Stoat"
-msgstr "Stoatに寄付した"
+msgid "Donated"
+msgstr ""
+
+#: components/ui/components/features/profiles/ProfileBadges.tsx
+#~ msgid "Donated to Stoat"
+#~ msgstr "Stoatに寄付した"
 
 #: components/modal/modals/MFARecovery.tsx
 msgid "Done"
@@ -1849,9 +1871,14 @@ msgstr "恐喝、または脅迫"
 msgid "Extreme violence, gore or animal cruelty"
 msgstr "過激な暴力、残虐な描写、または動物虐待"
 
+#. placeholder {0}: brandName()
 #: components/client/NotificationsController.ts
-msgid "Failed to enable notifications. Stoat does not have notification permission."
-msgstr "通知を有効にできませんでした。Stoatに通知の許可が与えられていません。"
+msgid "Failed to enable notifications. {0} does not have notification permission."
+msgstr ""
+
+#: components/client/NotificationsController.ts
+#~ msgid "Failed to enable notifications. Stoat does not have notification permission."
+#~ msgstr "通知を有効にできませんでした。Stoatに通知の許可が与えられていません。"
 
 #: components/client/NotificationsController.ts
 msgid "Failed to enable push notifications. Please try again later."
@@ -1957,6 +1984,10 @@ msgstr ""
 msgid "Forgot password?"
 msgstr "パスワードをお忘れですか？"
 
+#: components/ui/components/features/profiles/ProfileBadges.tsx
+msgid "Founder"
+msgstr ""
+
 #: components/ui/components/features/messaging/composition/picker/EmojiPicker.tsx
 msgid "Frequently Used"
 msgstr ""
@@ -2008,12 +2039,17 @@ msgid "Get the desktop app for Windows, macOS and Linux and keep your conversati
 msgstr "Windows、macOS、Linux向けのデスクトップアプリを手に入れて、会話にワンクリックでアクセスしましょう。"
 
 #: components/app/menus/shared/GifboxContextMenu.tsx
-msgid "Gifbox Admin Panel"
+#~ msgid "Gifbox Admin Panel"
+#~ msgstr ""
+
+#. placeholder {0}: brandName()
+#: components/ui/components/features/messaging/composition/picker/GifPicker.tsx
+msgid "Gifbox is our own GIF service, so you can keep sharing GIFs right here on {0}."
 msgstr ""
 
 #: components/ui/components/features/messaging/composition/picker/GifPicker.tsx
-msgid "Gifbox is our own GIF service, so you can keep sharing GIFs right here on Stoat."
-msgstr "GifboxはStoat独自のGIFサービスです。Stoatの中で、これまでどおりGIFを共有できます。"
+#~ msgid "Gifbox is our own GIF service, so you can keep sharing GIFs right here on Stoat."
+#~ msgstr "GifboxはStoat独自のGIFサービスです。Stoatの中で、これまでどおりGIFを共有できます。"
 
 #: components/ui/components/features/messaging/composition/picker/GifPicker.tsx
 msgid "GIFs are now powered by Gifbox"
@@ -2107,8 +2143,12 @@ msgid "Help contribute to an existing or new language"
 msgstr "既存の言語や新しい言語の翻訳にご協力ください"
 
 #: components/ui/components/features/profiles/ProfileBadges.tsx
-msgid "Helped translate Stoat"
-msgstr "Stoatの翻訳に協力した"
+msgid "Helped translate"
+msgstr ""
+
+#: components/ui/components/features/profiles/ProfileBadges.tsx
+#~ msgid "Helped translate Stoat"
+#~ msgstr "Stoatの翻訳に協力した"
 
 #. placeholder {0}: link()
 #: components/modal/modals/CreateInvite.tsx
@@ -2558,6 +2598,10 @@ msgstr "メンバー"
 msgid "Members can send one message every {0}."
 msgstr "メンバーは{0}ごとに1回メッセージを送信できます。"
 
+#: components/app/interface/settings/channel/Mesh.tsx
+msgid "Members have to re-join after the network is recreated."
+msgstr ""
+
 #: components/app/menus/UserContextMenu.tsx
 msgid "Mention"
 msgstr "メンション"
@@ -2797,13 +2841,18 @@ msgid "New Password"
 msgstr "新しいパスワード"
 
 #. placeholder {0}: brandName()
+#: components/app/interface/channels/text/Message.tsx
+msgid "New to {0}"
+msgstr ""
+
+#. placeholder {0}: brandName()
 #: components/auth/src/AuthPage.tsx
 msgid "New to {0}?"
 msgstr ""
 
 #: components/app/interface/channels/text/Message.tsx
-msgid "New to Stoat"
-msgstr "新しいStoatユーザー"
+#~ msgid "New to Stoat"
+#~ msgstr "新しいStoatユーザー"
 
 #: components/auth/src/AuthPage.tsx
 #~ msgid "New to Stoat?"
@@ -3521,6 +3570,10 @@ msgstr ""
 msgid "Save"
 msgstr "保存"
 
+#: components/app/interface/settings/channel/Mesh.tsx
+msgid "Save and recreate the network"
+msgstr ""
+
 #: components/app/menus/MessageContextMenu.tsx
 msgid "Save file"
 msgstr "ファイルを保存"
@@ -3901,23 +3954,23 @@ msgid "Status: {0}"
 msgstr ""
 
 #: components/ui/components/features/profiles/ProfileBadges.tsx
-msgid "Stoat Developer"
-msgstr "Stoat開発者"
+#~ msgid "Stoat Developer"
+#~ msgstr "Stoat開発者"
 
 #: components/app/interface/settings/user/Native.tsx
 #~ msgid "Stoat for Desktop"
 #~ msgstr "デスクトップ版Stoat"
 
 #: components/ui/components/features/profiles/ProfileBadges.tsx
-msgid "Stoat Founder"
-msgstr "Stoat創設者"
+#~ msgid "Stoat Founder"
+#~ msgstr "Stoat創設者"
 
 #~ msgid "Stoat is one of the best ways to stay connected with your friends and community, anywhere, anytime."
 #~ msgstr ""
 
 #: components/app/interface/settings/server/roles/ServerRoleEditor.tsx
-msgid "Stoat rocks!"
-msgstr "Stoat最高！"
+#~ msgid "Stoat rocks!"
+#~ msgstr "Stoat最高！"
 
 #: components/app/interface/settings/user/Native.tsx
 #~ msgid "Stoat will start in the system tray."
@@ -4211,6 +4264,10 @@ msgstr ""
 msgid "This role can't see any channels."
 msgstr ""
 
+#: components/app/interface/settings/channel/permissions/ChannelPermissionsOverview.tsx
+msgid "This server has no roles yet. Create one under Server Settings › Roles, then set its overrides here."
+msgstr ""
+
 #: components/app/interface/settings/server/Overview.tsx
 msgid "This server is about..."
 msgstr "このサーバーについて..."
@@ -4325,8 +4382,13 @@ msgstr "ユーザーのブロック解除"
 
 #. placeholder {0}: err.type
 #: components/i18n/errors.tsx
-msgid "Uncaught Stoat error: {0}"
+msgid "Uncaught error: {0}"
 msgstr ""
+
+#. placeholder {0}: err.type
+#: components/i18n/errors.tsx
+#~ msgid "Uncaught Stoat error: {0}"
+#~ msgstr ""
 
 #: components/app/interface/settings/user/notifications/Sounds.tsx
 #: components/ui/components/features/voice/callCard/VoiceCallCardActions.tsx
@@ -4906,9 +4968,14 @@ msgstr ""
 msgid "You've been logged out"
 msgstr ""
 
+#. placeholder {0}: brandName()
 #: components/modal/modals/SignedOut.tsx
-msgid "You've been signed out of Stoat!"
-msgstr "Stoatからログアウトしました。"
+msgid "You've been signed out of {0}!"
+msgstr ""
+
+#: components/modal/modals/SignedOut.tsx
+#~ msgid "You've been signed out of Stoat!"
+#~ msgstr "Stoatからログアウトしました。"
 
 #: components/i18n/errors.tsx
 msgid "You've reached your personal bot limit."

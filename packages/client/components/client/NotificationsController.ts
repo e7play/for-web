@@ -6,6 +6,8 @@ import { useModals } from "@revolt/modal";
 import { useState } from "@revolt/state";
 import { useSnackbar } from "@revolt/ui";
 
+import { brandName } from "../../src/interface/E7Config";
+
 import { IS_DEV, useClient } from ".";
 import pushWorker from "/src/pushWorker?worker&url";
 
@@ -30,7 +32,7 @@ export function useNotifications() {
     settings.resetNotificationsState("denied");
     if (showModal) {
       showError(
-        t`Failed to enable notifications. Stoat does not have notification permission.`,
+        t`Failed to enable notifications. ${brandName()} does not have notification permission.`,
       );
     }
     await killServiceWorkerSubscription(getClient());

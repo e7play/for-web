@@ -89,16 +89,6 @@ export function ChannelContextMenu(props: { channel: Channel }) {
   }
 
   /**
-   * Open channel in Stoat Admin Panel
-   */
-  function openAdminPanel() {
-    window.open(
-      `https://admin.stoatinternal.com/panel/inspect/channel/${props.channel.id}`,
-      "_blank",
-    );
-  }
-
-  /**
    * Copy channel link to clipboard
    */
   function copyLink() {
@@ -201,14 +191,6 @@ export function ChannelContextMenu(props: { channel: Channel }) {
         <ContextMenuDivider />
       </Show>
 
-      <Show when={state.settings.getValue("advanced:admin_panel")}>
-        <ContextMenuButton
-          icon={<Symbol size={16}>shield</Symbol>}
-          onClick={openAdminPanel}
-        >
-          <Trans>Admin Panel</Trans>
-        </ContextMenuButton>
-      </Show>
       <ContextMenuButton
         icon={<Symbol size={16}>share</Symbol>}
         onClick={copyLink}

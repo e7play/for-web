@@ -21,6 +21,7 @@ import { styled } from "styled-system/jsx";
 import { useClient } from "@revolt/client";
 import { debounce, useDevice } from "@revolt/common";
 import {
+  GIFBOX_SITE_URL,
   GifboxApi,
   GifboxCategory,
   GifboxCategoryList,
@@ -41,6 +42,7 @@ import {
 } from "@revolt/ui/components/design";
 import { Gif } from "@revolt/ui/components/utils/GifEmbed";
 import { Symbol } from "@revolt/ui/components/utils/Symbol";
+import { brandName } from "../../../../../../../src/interface/E7Config";
 
 import { CompositionMediaPickerContext } from "./CompositionMediaPicker";
 
@@ -55,9 +57,12 @@ const GIFBOX_EXPLAINER_DISMISS_KEY = "gifbox-explainer-dismissed";
 const GIFBOX_LEARN_MORE_URL = "https://stoat.gg/meet-gifbox";
 
 /**
- * Link to upload GIFs to Gifbox
+ * Link to upload GIFs to the instance's Gifbox web app.
+ *
+ * e7: only when VITE_GIFBOX_SITE_URL is set; the upload buttons are hidden
+ * otherwise instead of sending people to gifbox.me.
  */
-const GIFBOX_UPLOAD_URL = "https://gifbox.me/upload";
+const GIFBOX_UPLOAD_URL = GIFBOX_SITE_URL && `${GIFBOX_SITE_URL}/upload`;
 
 /**
  * Filter value used to show featured GIFs instead of searching
@@ -246,7 +251,7 @@ function GifboxExplainer() {
         <ExplainerBody>
           <Trans>
             Gifbox is our own GIF service, so you can keep sharing GIFs right
-            here on Stoat.
+            here on {brandName()}.
           </Trans>
         </ExplainerBody>
         <ExplainerActions>
@@ -696,16 +701,22 @@ function GifSearch(props: { query: string }) {
               everyone to use.
             </Trans>
           </ExplainerBody>
-          <ButtonSpacing>
-            <Button
-              variant="filled"
-              onPress={() =>
-                window.open(GIFBOX_UPLOAD_URL, "_blank", "noopener,noreferrer")
-              }
-            >
-              <Trans>Upload to Gifbox</Trans>
-            </Button>
-          </ButtonSpacing>
+          <Show when={GIFBOX_UPLOAD_URL}>
+            <ButtonSpacing>
+              <Button
+                variant="filled"
+                onPress={() =>
+                  window.open(
+                    GIFBOX_UPLOAD_URL,
+                    "_blank",
+                    "noopener,noreferrer",
+                  )
+                }
+              >
+                <Trans>Upload to Gifbox</Trans>
+              </Button>
+            </ButtonSpacing>
+          </Show>
         </Centered>
       }
     >
@@ -831,16 +842,22 @@ function GifLayout(props: {
           <ExplainerBody>
             <Trans>Got a better GIF? Share it with everyone on Gifbox.</Trans>
           </ExplainerBody>
-          <ButtonSpacing>
-            <Button
-              variant="text"
-              onPress={() =>
-                window.open(GIFBOX_UPLOAD_URL, "_blank", "noopener,noreferrer")
-              }
-            >
-              <Trans>Upload to Gifbox</Trans>
-            </Button>
-          </ButtonSpacing>
+          <Show when={GIFBOX_UPLOAD_URL}>
+            <ButtonSpacing>
+              <Button
+                variant="text"
+                onPress={() =>
+                  window.open(
+                    GIFBOX_UPLOAD_URL,
+                    "_blank",
+                    "noopener,noreferrer",
+                  )
+                }
+              >
+                <Trans>Upload to Gifbox</Trans>
+              </Button>
+            </ButtonSpacing>
+          </Show>
         </Show>
       </EndOfResults>
     </Scroller>

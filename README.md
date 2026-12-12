@@ -1,3 +1,5 @@
+> **e7 fork of [stoatchat/for-web](https://github.com/stoatchat/for-web).** Our changes live on the `e7` branch (`packages/client/src/interface/E7Config.ts`, the mesh UI under `src/interface/channels` and `settings/mesh`, small hooks elsewhere). Source: <https://github.com/e7play/for-web> · Powered by Stoat · AGPL-3.0 · Third-party instance, not affiliated with the Stoat team. Upstream README follows.
+
 <div align="center">
 <h1>
   Stoat Frontend

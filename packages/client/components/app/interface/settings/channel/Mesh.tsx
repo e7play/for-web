@@ -7,7 +7,15 @@ import { For, Show, createSignal, onMount } from "solid-js";
 
 import { Trans, useLingui } from "@lingui/solid/macro";
 import { useClient } from "@revolt/client";
-import { Button, CategoryButton, Checkbox, Column, FloatingSelect, MenuItem, Symbol } from "@revolt/ui";
+import {
+  Button,
+  CategoryButton,
+  Checkbox,
+  Column,
+  FloatingSelect,
+  MenuItem,
+  Symbol,
+} from "@revolt/ui";
 import type { Channel } from "@stoat/lib";
 
 import {
@@ -23,8 +31,21 @@ type Http = {
   put: (path: string, body: unknown) => Promise<unknown>;
   delete: (path: string) => Promise<unknown>;
 };
-type MeshInfo = { status: string; server_id?: string; region: string; provider: string; node: { name: string; health: string } };
-type NodeRow = { id: string; name: string; type: string; region: string; community: boolean; health: string };
+type MeshInfo = {
+  status: string;
+  server_id?: string;
+  region: string;
+  provider: string;
+  node: { id: string; name: string; health: string };
+};
+type NodeRow = {
+  id: string;
+  name: string;
+  type: string;
+  region: string;
+  community: boolean;
+  health: string;
+};
 
 const errorText = (error: unknown) => {
   if (typeof error === "string") {
@@ -51,15 +72,27 @@ export function ChannelMeshSettings(props: { channel: Channel }) {
   const [msg, setMsg] = createSignal<string>();
   const [busy, setBusy] = createSignal(false);
   const canManage = () => props.channel.orPermission("ManageChannel");
+  // GET /mesh answers 200 with status "disabled" for channels without a network (so old channels
+  // get an enable button): only "active" means a network exists.
+  const active = () => mesh()?.status === "active";
+  // Whether the form differs from what the channel uses now; saving then recreates the network.
+  const dirty = () =>
+    active() &&
+    (provider() !== mesh()?.provider ||
+      region() !== mesh()?.region ||
+      (nodeId() ?? nodes()[0]?.id) !== mesh()?.node.id);
 
   const loadNodes = async () => {
     try {
       const list = (await api().get("/e7/nodes")) as NodeRow[];
-      const filtered = list.filter((n) => n.region === region() && n.type === provider());
+      const filtered = list.filter(
+        (n) => n.region === region() && n.type === provider(),
+      );
       setNodes(filtered);
       // A previously picked node may belong to the other provider / region: fall back to the
       // first node of the list, otherwise saving fails with "node does not match the provider".
-      if (nodeId() && !filtered.some((n) => n.id === nodeId())) setNodeId(undefined);
+      if (nodeId() && !filtered.some((n) => n.id === nodeId()))
+        setNodeId(undefined);
     } catch {
       setNodes([]);
     }
@@ -67,10 +100,13 @@ export function ChannelMeshSettings(props: { channel: Channel }) {
 
   onMount(async () => {
     try {
-      const info = (await api().get("/channels/" + props.channel.id + "/mesh")) as MeshInfo;
+      const info = (await api().get(
+        "/channels/" + props.channel.id + "/mesh",
+      )) as MeshInfo;
       setMesh(info);
       if (info.region) setRegion(info.region);
       if (info.provider) setProvider(info.provider);
+      if (info.status === "active" && info.node?.id) setNodeId(info.node.id); // radio shows the node in use, not the first of the list
       setTrusted(isTrusted(props.channel.id));
       await loadNodes();
     } catch {
@@ -91,6 +127,7 @@ export function ChannelMeshSettings(props: { channel: Channel }) {
       })) as MeshInfo;
       setMesh(info);
       setMsg(t`Saved`);
+      setNodeId(info.node?.id); // the backend may have picked another node (retired / mismatched)
       void loadMeshInfo(props.channel.id, api()); // header button / list badge pick it up immediately
     } catch (error) {
       setMsg(errorText(error));
@@ -121,7 +158,7 @@ export function ChannelMeshSettings(props: { channel: Channel }) {
 
   return (
     <Column gap="lg">
-      <Show when={mesh()}>
+      <Show when={active()}>
         <CategoryButton.Group>
           <CategoryButton
             action={
@@ -145,10 +182,12 @@ export function ChannelMeshSettings(props: { channel: Channel }) {
 
       <Show when={canManage()}>
         <Show
-          when={mesh()}
+          when={active()}
           fallback={
             <Button variant="tonal" isDisabled={busy()} onPress={apply}>
-              {busy() ? t`Working…` : t`Enable the mesh network for this channel`}
+              {busy()
+                ? t`Working…`
+                : t`Enable the mesh network for this channel`}
             </Button>
           }
         >
@@ -166,7 +205,13 @@ export function ChannelMeshSettings(props: { channel: Channel }) {
               <MenuItem value="headscale">{headscaleLabel()}</MenuItem>
             </FloatingSelect>
             <Show when={provider() === "headscale"}>
-              <p style={{ color: "var(--md-sys-color-on-surface-variant)", "font-size": "13px", margin: 0 }}>
+              <p
+                style={{
+                  color: "var(--md-sys-color-on-surface-variant)",
+                  "font-size": "13px",
+                  margin: 0,
+                }}
+              >
                 {headscaleNotice()}
               </p>
             </Show>
@@ -187,10 +232,23 @@ export function ChannelMeshSettings(props: { channel: Channel }) {
                 <Trans>Overseas</Trans>
               </MenuItem>
             </FloatingSelect>
-            <p style={{ "font-size": "13px", color: "var(--md-sys-color-on-surface-variant)", margin: 0 }}>{t`Relay node`}</p>
+            <p
+              style={{
+                "font-size": "13px",
+                color: "var(--md-sys-color-on-surface-variant)",
+                margin: 0,
+              }}
+            >{t`Relay node`}</p>
             <Show
               when={nodes().length}
-              fallback={<p style={{ "font-size": "13px", color: "var(--md-sys-color-error)" }}>{t`No node is online for this combination`}</p>}
+              fallback={
+                <p
+                  style={{
+                    "font-size": "13px",
+                    color: "var(--md-sys-color-error)",
+                  }}
+                >{t`No node is online for this combination`}</p>
+              }
             >
               <CategoryButton.Group>
                 <For each={nodes()}>
@@ -199,12 +257,19 @@ export function ChannelMeshSettings(props: { channel: Channel }) {
                       action={
                         <Checkbox
                           checked={(nodeId() ?? nodes()[0].id) === n.id}
-                          onChange={(e) => e.currentTarget.checked && setNodeId(n.id)}
+                          onChange={(e) =>
+                            e.currentTarget.checked && setNodeId(n.id)
+                          }
                         />
                       }
                       onClick={() => setNodeId(n.id)}
                       icon={<Symbol size={22}>router</Symbol>}
-                      description={n.health + (n.community ? " · " + t`Community node` : " · " + t`Official node`)}
+                      description={
+                        n.health +
+                        (n.community
+                          ? " · " + t`Community node`
+                          : " · " + t`Official node`)
+                      }
                     >
                       {n.name}
                     </CategoryButton>
@@ -215,11 +280,27 @@ export function ChannelMeshSettings(props: { channel: Channel }) {
             <Show when={msg()}>
               <p style={{ margin: 0, "font-size": "13px" }}>{msg()}</p>
             </Show>
-            <Show when={mesh()?.status === "active"}>
-              <Button variant="text" isDisabled={busy()} onPress={disable}>
-                {t`Turn off the mesh network for this channel`}
-              </Button>
+            {/* Changing provider / region / node on a live channel means a new network: the backend
+                retires the old one, so only offer it once something actually differs. */}
+            <Show when={dirty()}>
+              <Column gap="sm">
+                <Button variant="tonal" isDisabled={busy()} onPress={apply}>
+                  {busy() ? t`Working…` : t`Save and recreate the network`}
+                </Button>
+                <p
+                  style={{
+                    margin: 0,
+                    "font-size": "13px",
+                    color: "var(--md-sys-color-on-surface-variant)",
+                  }}
+                >
+                  {t`Members have to re-join after the network is recreated.`}
+                </p>
+              </Column>
             </Show>
+            <Button variant="text" isDisabled={busy()} onPress={disable}>
+              {t`Turn off the mesh network for this channel`}
+            </Button>
           </Column>
         </Show>
       </Show>

@@ -95,16 +95,6 @@ export function ServerContextMenu(props: { server: Server }) {
   }
 
   /**
-   * Open server in Stoat Admin Panel
-   */
-  function openAdminPanel() {
-    window.open(
-      `https://admin.stoatinternal.com/panel/inspect/server/${props.server.id}`,
-      "_blank",
-    );
-  }
-
-  /**
    * Copy server id to clipboard
    */
   function copyId() {
@@ -360,22 +350,8 @@ export function ServerContextMenu(props: { server: Server }) {
         </ContextMenuButton>
       </Show>
 
-      <Show
-        when={
-          state.settings.getValue("advanced:admin_panel") &&
-          state.settings.getValue("advanced:copy_id")
-        }
-      >
+      <Show when={state.settings.getValue("advanced:copy_id")}>
         <ContextMenuDivider />
-      </Show>
-
-      <Show when={state.settings.getValue("advanced:admin_panel")}>
-        <ContextMenuButton
-          icon={<Symbol size={16}>shield</Symbol>}
-          onClick={openAdminPanel}
-        >
-          <Trans>Admin Panel</Trans>
-        </ContextMenuButton>
       </Show>
       <Show when={state.settings.getValue("advanced:copy_id")}>
         <ContextMenuButton

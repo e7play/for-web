@@ -57,7 +57,7 @@ export type Session = { _id: string; token: string; user_id: string } | string;
  * official instance.
  */
 const pageOrigin = () =>
-  typeof location !== "undefined" ? location.origin : "https://stoat.chat";
+  typeof location !== "undefined" ? location.origin : "http://localhost";
 
 /** API base when neither the build nor the node config provides one */
 const defaultApiUrl = () => `${pageOrigin()}/api`;

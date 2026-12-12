@@ -22,6 +22,10 @@ const REPLACEMENTS = {
   __VITE_GIFBOX_URL__: process.env.VITE_DEV_GIFBOX_URL,
   __VITE_GIFBOX_API_KEY__: process.env.VITE_GIFBOX_API_KEY,
   __VITE_RNNOISE_WORKLET_CDN_URL__: process.env.VITE_RNNOISE_WORKLET_CDN_URL,
+  // e7: unset → the client keeps its defaults (emoji: upstream CDN until self-hosted; geo: no lookup)
+  __VITE_EMOJI_CDN__: process.env.VITE_EMOJI_CDN,
+  __VITE_GEO_URL__: process.env.VITE_GEO_URL,
+  __VITE_GIFBOX_SITE_URL__: process.env.VITE_GIFBOX_SITE_URL,
 };
 
 console.log("Preparing injected build...");

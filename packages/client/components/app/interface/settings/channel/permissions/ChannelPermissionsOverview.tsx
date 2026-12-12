@@ -111,35 +111,50 @@ export function ChannelPermissionsOverview(props: { context: Channel }) {
           <Trans>Roles with No Overrides</Trans>
         </Text>
         <Show
-          when={roles().withoutOverrides?.length}
+          when={props.context.server?.orderedRoles?.length}
           fallback={
+            // e7: a new Stoat server has no role objects at all (the base is the
+            // server's default_permissions); upstream's "all roles have overrides"
+            // read as if overrides existed.
             <EmptyState>
-              <Trans>All roles have overrides.</Trans>
+              <Trans>
+                This server has no roles yet. Create one under Server Settings ›
+                Roles, then set its overrides here.
+              </Trans>
             </EmptyState>
           }
         >
-          <For each={roles().withoutOverrides}>
-            {(role) => (
-              <CategoryButton
-                icon={
-                  <RoleIcon
-                    style={{
-                      background: role.colour ?? "transparent",
-                      border: role.colour
-                        ? undefined
-                        : "2px dashed var(--md-sys-color-on-surface-variant)",
-                    }}
-                  />
-                }
-                iconBackground={!!role.colour}
-                action="chevron"
-                onClick={() => navigate(`permissions/${role.id}`)}
-                description={<Trans>No permissions set yet</Trans>}
-              >
-                {role.name}
-              </CategoryButton>
-            )}
-          </For>
+          <Show
+            when={roles().withoutOverrides?.length}
+            fallback={
+              <EmptyState>
+                <Trans>All roles have overrides.</Trans>
+              </EmptyState>
+            }
+          >
+            <For each={roles().withoutOverrides}>
+              {(role) => (
+                <CategoryButton
+                  icon={
+                    <RoleIcon
+                      style={{
+                        background: role.colour ?? "transparent",
+                        border: role.colour
+                          ? undefined
+                          : "2px dashed var(--md-sys-color-on-surface-variant)",
+                      }}
+                    />
+                  }
+                  iconBackground={!!role.colour}
+                  action="chevron"
+                  onClick={() => navigate(`permissions/${role.id}`)}
+                  description={<Trans>No permissions set yet</Trans>}
+                >
+                  {role.name}
+                </CategoryButton>
+              )}
+            </For>
+          </Show>
         </Show>
       </Column>
     </Column>
