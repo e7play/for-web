@@ -208,22 +208,44 @@ export const meshFor = (channelId?: string): MeshInfo | undefined => {
 const isMeshChannel = (channelId: string) =>
   meshFor(channelId)?.status === "active";
 
+/**
+ * Server answers that definitively mean this channel has no accessible mesh.
+ * Everything else (above all Chromium's ERR_NETWORK_CHANGED / TypeError when EasyTier
+ * or Tailscale creates a TUN adapter, or 5xx/timeout) is transient: it must NEVER wipe
+ * a known active entry from meshMap (which empties the open dialog and hides the header
+ * button & member sidebar until reload).
+ */
+const DEFINITIVE_MESH_ERRORS = new Set([
+  "NotFound",
+  "MissingPermission",
+  "NotServerMember",
+  "FailedValidation",
+  "MeshUnavailable",
+]);
+
 /** Fetch (or re-fetch) a channel's mesh info. Concurrent callers share one request. */
 export function loadMeshInfo(channelId: string, api: Http): Promise<MeshEntry> {
   const pending = inflight.get(channelId);
   if (pending) return pending;
   const request = (async () => {
-    let entry: MeshEntry;
     try {
-      entry = {
+      const entry: MeshEntry = {
         info: (await api.get("/channels/" + channelId + "/mesh")) as MeshInfo,
       };
-    } catch {
-      entry = {}; // not a mesh channel, no permission, or channel gone
+      inflight.delete(channelId);
+      setMeshMap((prev) => new Map(prev).set(channelId, entry));
+      return entry;
+    } catch (error) {
+      inflight.delete(channelId);
+      const type = errorType(error);
+      if (type && DEFINITIVE_MESH_ERRORS.has(type)) {
+        const entry: MeshEntry = {}; // not a mesh channel, no permission, or channel gone
+        setMeshMap((prev) => new Map(prev).set(channelId, entry));
+        return entry;
+      }
+      // Transient / network failure: keep any already-known entry and do not poison meshMap.
+      return meshMap().get(channelId) ?? {};
     }
-    inflight.delete(channelId);
-    setMeshMap((prev) => new Map(prev).set(channelId, entry));
-    return entry;
   })();
   inflight.set(channelId, request);
   return request;
@@ -377,12 +399,19 @@ function listenForStatus() {
   rooms.onStatus((s) => {
     const sc = s as Sidecar;
     if (!sc) return;
+    const prevState = st()?.state;
     setSt(sc);
     // A fresh online / connecting state is reported right away instead of waiting for the 30 s tick,
     // so other members see the user appear without delay.
     const channelId = sessionChannel();
-    if (channelId && sessionApi && connected(sc))
+    if (channelId && sessionApi && connected(sc)) {
       sendBeat(sessionApi, channelId, sc, true);
+      // Once the TUN interface is up and online, refresh mesh info so my_ip and the member list
+      // catch up even if the fetch right after join() was aborted by ERR_NETWORK_CHANGED.
+      if (sc.state === "online" && prevState !== "online") {
+        void loadMeshInfo(channelId, sessionApi);
+      }
+    }
   });
 }
 
@@ -582,7 +611,57 @@ export function MeshDialog(props: {
   };
 
   return (
-    <Show when={info()?.status === "active"}>
+    <Show
+      when={info()?.status === "active"}
+      fallback={
+        <div
+          data-e7-mesh-dialog
+          style={{
+            display: "flex",
+            "flex-direction": "column",
+            gap: "10px",
+            "font-size": "13px",
+          }}
+        >
+          <Show
+            when={sessionConnectedHere(props.channelId)}
+            fallback={
+              <Row>
+                <span>{t`Loading…`}</span>
+                <Button
+                  variant="text"
+                  onPress={() => void loadMeshInfo(props.channelId, api())}
+                >
+                  {t`Refresh status`}
+                </Button>
+              </Row>
+            }
+          >
+            <Row>
+              <span>
+                {t`Status: ${stateLabel(sc()!.state)}`} · {ownIp() || "—"}
+              </span>
+              <Show when={ownIp()}>
+                <CopyIpButton ip={ownIp()!} />
+              </Show>
+              <Button
+                variant="text"
+                isDisabled={busy()}
+                onPress={() => void leaveMesh(api())}
+              >
+                {t`Disconnect`}
+              </Button>
+              <Button
+                variant="text"
+                onPress={() => void loadMeshInfo(props.channelId, api())}
+              >
+                {t`Refresh status`}
+              </Button>
+            </Row>
+          </Show>
+        </div>
+      }
+    >
       <div
         data-e7-mesh-dialog
         data-trusted={trusted() ? "1" : "0"}

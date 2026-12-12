@@ -17,12 +17,17 @@ export class UserCollection extends ClassCollection<User, HydratedUser> {
     super(client);
 
     const SYSTEM_ID = "0".repeat(26);
-    this.getOrCreate(SYSTEM_ID, {
+    // e7: mark the pre-seeded fallback partial so the real system account returned by
+    // the backend (Ready / UserRelationship / fetch — e.g. @systembot "e7 管家" with its
+    // bot record and friendship) replaces it instead of being dropped by getOrCreate().
+    const instance = new User(this, SYSTEM_ID);
+    this.create(SYSTEM_ID, "user", instance, this.client, {
       _id: SYSTEM_ID,
-      username: "Revolt",
+      username: "System",
       discriminator: "0000",
       online: true,
       relationship: "None",
+      partial: true,
     });
   }
 
@@ -47,7 +52,7 @@ export class UserCollection extends ClassCollection<User, HydratedUser> {
     if (this.has(id) && !this.isPartial(id)) {
       return this.get(id)!;
     } else {
-      const instance = new User(this, id);
+      const instance = this.get(id) ?? new User(this, id);
       this.create(id, "user", instance, this.client, data);
       return instance;
     }
@@ -93,7 +98,7 @@ export class UserCollection extends ClassCollection<User, HydratedUser> {
    * @returns The user instance
    */
   addHydratedUser(user: HydratedUser): User {
-    const instance = new User(this, user.id);
+    const instance = this.get(user.id) ?? new User(this, user.id);
     this.add(user.id, instance, user);
     return instance;
   }
